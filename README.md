@@ -2,8 +2,11 @@
 
 A personal dashboard that replaces the spreadsheet with a live view of your money:
 **Brought-forward leftover + Salary (Maybank + Grab) − Paid commitments − Purchases = Balance left.**
-Ticking a commitment's **Paid** box (per month) deducts it from the balance;
-whatever is left at month-end is brought forward into the next month.
+Ticking a commitment's **Paid** box (per month) deducts it from the balance.
+Bring-forward rules: each earlier month's (salary − paid commitments) is brought
+forward, but **expenses do not bring forward** (they only affect their own
+month), while **unpaid debt does bring forward** — from the month after it was
+created it stays deducted until it is Paid.
 
 Open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server 5173`),
 no build step or account needed. Vanilla HTML/CSS/JS; data auto-saves in your
@@ -16,8 +19,8 @@ browser's `localStorage`.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
-  Rows are read-only until you click **Edit** (then Save/Cancel); the filled trash
-  icon deletes a row. All table text is
+  Rows are read-only until you click the pencil icon (then Save/Cancel); the
+  filled trash icon deletes a row. All table text is
   centered. Auto-sum shows Total, Fixed and Unfixed subtotals. **Paid** is ticked
   per month and deducts from Balance Left as soon as it is ticked. The Sayang
   column shows **Yes/No**; rows ticked **Sayang** (in Edit mode) auto-sum into
@@ -35,14 +38,14 @@ browser's `localStorage`.
   expenses. It only sums up on its own card — debts never deduct from salary or
   balance. Each available debt has a **Paid** button (no popup, no tick mark):
   when it is paid in full, click it and the debt is instantly deleted and its
-  amount deducted from Balance Left (recorded as a settlement expense in the
-  viewed month, so carry-forward stays correct). Debts are edited with the
-  **Edit** button.
+  amount deducted from Balance Left in the paid month (recorded as a settlement
+  expense). Until then, an unpaid debt is brought forward: it deducts from each
+  later month's brought-forward balance. Debts are edited with the **Edit** button.
 - **Balance Left KPI + salary allocation bar** — always shows
   `Brought forward + Salary − Paid commitments − Expenses`, turning red if you overspend.
 - **Month picker** — commitments & salary repeat every month; expenses and Paid
-  ticks are tracked per month, so you can review any past month. Each month's
-  leftover balance is automatically brought forward into the next month.
+  ticks are tracked per month, so you can review any past month. Expenses do not
+  bring forward to the next month; unpaid debt does (see above).
 - **Export CSV**, **Export/Import Data** (a JSON file of everything — import it on
   another device/browser to access the same data there), and **Reset** (back to
   the original spreadsheet data) in the header. Data auto-saves in the browser;
