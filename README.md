@@ -39,7 +39,7 @@ browser's `localStorage`.
   balance. Each available debt has a **Paid** button (no popup, no tick mark):
   when it is paid in full, click it and the debt is instantly deleted and its
   amount deducted from Balance Left in the paid month (recorded as a settlement
-  expense). Until then, an unpaid debt is brought forward: it deducts from each
+  expense whose description is just the lender/bank). Until then, an unpaid debt is brought forward: it deducts from each
   later month's brought-forward balance. Debts are edited with the **Edit** button.
 - **Balance Left KPI + salary allocation bar** — always shows
   `Brought forward + Salary − Paid commitments − Expenses`, turning red if you overspend.

@@ -110,6 +110,14 @@ function sanitizeState(parsed) {
         createdMonth: MONTH_KEY_RE.test(String(x.createdMonth || "")) ? String(x.createdMonth) : currentMonthKey(),
       })),
   };
+  // Older debt-settlement expenses carried "Settled from Debt card · <lender> · <note>":
+  // reduce their description to just the lender/bank.
+  clean.expenses.forEach((e) => {
+    if (String(e.title || "").startsWith("Debt settled:")) {
+      let note = String(e.note || "").replace(/^Settled from Debt card\s*·?\s*/, "");
+      e.note = note.split(" · ")[0].trim();
+    }
+  });
   // Recovery for older saves that lost their Sayang ticks: if nothing is ticked,
   // re-tick the original sheet rows that make up Total Transfer — Sayang.
   if (!clean.commitments.some((c) => c.toSayang)) {
@@ -315,7 +323,7 @@ function renderExpenses(list) {
     <div class="expense-item" data-id="${e.id}">
       <div class="expense-item-main">
         <div class="expense-item-title">${esc(e.title)} <span class="expense-cat">${esc(e.category || "Other")}</span></div>
-        <div class="expense-meta">${esc(e.date)} · Paid from ${esc(e.source || "Maybank")}${e.note ? " · " + esc(e.note) : ""}</div>
+        <div class="expense-meta">${String(e.title || "").startsWith("Debt settled:") ? `${esc(e.date)}${e.note ? " · " + esc(e.note) : ""}` : `${esc(e.date)} · Paid from ${esc(e.source || "Maybank")}${e.note ? " · " + esc(e.note) : ""}`}</div>
       </div>
       <div class="expense-amount">
         <strong>− ${fmt(num(e.amount))}</strong>
@@ -604,7 +612,7 @@ els.debtList.addEventListener("click", (e) => {
     state.expenses.push({
       id: uid(), title: `Debt settled: ${db.title}`, amount: amt, date,
       category: "Other", source: "Maybank",
-      note: `Settled from Debt card${db.lender ? " · " + db.lender : ""}${db.note ? " · " + db.note : ""}`,
+      note: String(db.lender || "").trim(),
     });
     state.debts = state.debts.filter((x) => x.id !== db.id);
     if (editingDebtId === db.id) resetDebtForm();
@@ -648,7 +656,10 @@ $("exportBtn").addEventListener("click", () => {
     "",
     `EXPENSES (${monthName(els.month.value)})`,
     "Date,Purpose,Category,Amount (RM),Paid From,Note",
-    ...t.monthExpenses.map((e) => [e.date, escCsv(e.title), escCsv(e.category), num(e.amount).toFixed(2), escCsv(e.source), escCsv(e.note)].join(",")),
+    ...t.monthExpenses.map((e) => {
+      const isSettle = String(e.title || "").startsWith("Debt settled:");
+      return [e.date, escCsv(e.title), escCsv(e.category), num(e.amount).toFixed(2), escCsv(isSettle ? (e.note || "") : e.source), escCsv(isSettle ? "" : e.note)].join(",");
+    }),
     ["TOTAL EXPENSES", "", "", t.expenseTotal.toFixed(2), "", ""].join(","),
     "",
     "DEBTS (not deducted from salary)",
