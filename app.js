@@ -188,7 +188,7 @@ function expensesForMonth(month) {
   return state.expenses.filter((e) => String(e.date || "").startsWith(month));
 }
 
-/* Solid-filled SVG icons for the commitment row actions (pencil rotated so its tip points left). */
+/* Solid-filled SVG icons for the commitment row actions (pencil tip at the bottom-left corner). */
 const ICON_EDIT = `<svg class="pencil-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.92 9.83l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>`;
 const ICON_DELETE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg>`;
 
@@ -282,6 +282,7 @@ function renderDebts() {
       <div class="expense-amount debt-amount">
         <strong>${fmt(num(d.amount))}</strong>
         <div class="expense-actions">
+          <button type="button" class="small-btn settle-btn" data-action="settle" title="Delete this debt and deduct its amount from Balance Left">✓ Settle</button>
           <button type="button" class="small-btn" data-action="edit">Edit</button>
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
@@ -515,7 +516,7 @@ els.debtForm.addEventListener("submit", (e) => {
   const data = {
     title, amount,
     due: $("dbDue").value || "",
-    lender: $("dbLender").value,
+    lender: $("dbLender").value.trim() || "Other",
     note: $("dbNote").value.trim(),
   };
   if (editingDebtId) {
@@ -533,7 +534,22 @@ els.debtList.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-action]"); if (!btn) return;
   const wrap = btn.closest(".expense-item");
   const db = state.debts.find((x) => x.id === wrap.dataset.id); if (!db) return;
-  if (btn.dataset.action === "delete") {
+  if (btn.dataset.action === "settle") {
+    const amt = num(db.amount);
+    const ym = els.month.value || currentMonthKey();
+    if (!confirm(`Settle debt “${db.title}” (${fmt(amt)})?\n\nThis will delete the debt and deduct ${fmt(amt)} from your Balance Left for ${monthName(ym)}.`)) return;
+    const [yy, mm] = ym.split("-").map(Number);
+    const day = Math.min(new Date().getDate(), new Date(Date.UTC(yy, mm, 0)).getUTCDate());
+    const date = `${ym}-${String(day).padStart(2, "0")}`;
+    state.expenses.push({
+      id: uid(), title: `Debt settled: ${db.title}`, amount: amt, date,
+      category: "Other", source: "Maybank",
+      note: `Settled from Debt card${db.lender ? " · " + db.lender : ""}${db.note ? " · " + db.note : ""}`,
+    });
+    state.debts = state.debts.filter((x) => x.id !== db.id);
+    if (editingDebtId === db.id) resetDebtForm();
+    save(); renderDebts(); renderSummary();
+  } else if (btn.dataset.action === "delete") {
     if (!confirm(`Delete debt “${db.title}” (${fmt(num(db.amount))})?`)) return;
     state.debts = state.debts.filter((x) => x.id !== db.id);
     if (editingDebtId === db.id) resetDebtForm();

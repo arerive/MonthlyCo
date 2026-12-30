@@ -142,16 +142,16 @@
         <tbody id="commitBody"></tbody>
         <tfoot>
           <tr class="tfoot-total">
-            <td colspan="2">Total <span class="tfoot-note">(auto-sum, all rows)</span></td>
+            <td colspan="2" class="tfoot-label">Total</td>
             <td id="tfootTotal">RM 0.00</td>
             <td colspan="3" id="tfootSplit"></td>
             <td></td>
             <td></td>
           </tr>
           <tr class="tfoot-transfer">
-            <td colspan="2">Total Transfer — Sayang <span class="tfoot-note">(auto-sum of Sayang rows — not in total above)</span></td>
+            <td colspan="2" class="tfoot-label">Total Transfer — Sayang</td>
             <td id="transferSayangTotal">RM 0.00</td>
-            <td colspan="5" class="tfoot-note-cell">Auto-calculated — tick Sayang on a row (in Edit mode) to include it here.</td>
+            <td colspan="5"></td>
           </tr>
         </tfoot>
       </table>
@@ -269,16 +269,7 @@
         </div>
         <label class="field">
           <span>Lender / Bank</span>
-          <select id="dbLender">
-            <option>Maybank</option>
-            <option>CIMB</option>
-            <option>Bank Rakyat</option>
-            <option>Aeon</option>
-            <option>Grab</option>
-            <option>SPayLater</option>
-            <option>Family / Friend</option>
-            <option>Other</option>
-          </select>
+          <input type="text" id="dbLender" placeholder="Type manually — e.g. Maybank, Aeon, CIMB…" autocomplete="off">
         </label>
         <label class="field">
           <span>Note <em>(optional)</em></span>
