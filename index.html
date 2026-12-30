@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank & Grab, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=14">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -231,6 +231,82 @@
     </div>
   </section>
 
+  <!-- ===== MY CLAIM ===== -->
+  <section class="panel" aria-labelledby="claimTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="claimTitle">My Claim</h2>
+        <p>Claims you made, e.g. by credit card, to claim back. This card only sums them up below — it does not change your salary or balance.</p>
+      </div>
+    </div>
+
+    <div class="expense-grid">
+      <form class="expense-form" id="claimForm">
+        <h3 id="claimFormTitle">+ Add a claim</h3>
+        <label class="field">
+          <span>What did you claim for? *</span>
+          <input type="text" id="clTitle" required placeholder="e.g. Petrol claim receipt" autocomplete="off">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Amount (RM) *</span>
+            <input type="number" id="clAmount" required min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+          </label>
+          <label class="field">
+            <span>Date</span>
+            <input type="date" id="clDate">
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Category</span>
+            <select id="clCategory">
+              <option>Food &amp; Drinks</option>
+              <option>Groceries</option>
+              <option>Transport / Petrol</option>
+              <option>Shopping</option>
+              <option>Entertainment</option>
+              <option>Health</option>
+              <option>Family</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Paid from</span>
+            <select id="clSource">
+              <option>Card</option>
+              <option>Maybank</option>
+              <option>Grab</option>
+              <option>Touch ’n Go</option>
+              <option>Cash</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Note <em>(optional)</em></span>
+          <input type="text" id="clNote" placeholder="e.g. claim from HR, receipt attached…" autocomplete="off">
+        </label>
+        <div class="btn-row">
+          <button class="btn btn-gold" type="submit" id="clSubmitBtn">Add claim</button>
+          <button class="btn btn-ghost" type="button" id="clCancelEdit" hidden>Cancel edit</button>
+        </div>
+      </form>
+
+      <div class="expense-list-wrap">
+        <h3 id="claimListTitle">My claims</h3>
+        <div id="claimList" class="expense-list"></div>
+        <p class="empty-state" id="claimEmpty">
+          🌱 No claims yet.<br>
+          Add a claim on the left — it only sums up in the total row below.
+        </p>
+        <div class="claim-total-row">
+          <span>Total - Credit Card</span>
+          <span id="claimTotalRow">RM 0.00</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== DEBT ===== -->
   <section class="panel" aria-labelledby="debtTitle">
     <div class="panel-head">
@@ -290,6 +366,6 @@
 
 </main>
 
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
