@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly Commitments — Dashboard</title>
+<meta name="description" content="Track monthly commitments, salary from Maybank & Grab, and daily expenses to know your real balance.">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div>
+      <p class="eyebrow">Personal finance</p>
+      <h1>MONTHLY COMMITMENTS</h1>
+      <p class="sub">Salary in &nbsp;·&nbsp; commitments deducted &nbsp;·&nbsp; purchases tracked &nbsp;=&nbsp; your true balance</p>
+    </div>
+    <div class="topbar-actions">
+      <label class="month-label" for="monthPicker">Month
+        <input type="month" id="monthPicker">
+      </label>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="exportBtn" type="button">↓ Export CSV</button>
+        <button class="btn btn-ghost danger-ghost" id="resetBtn" type="button">Reset data</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== KPI / BALANCE ===== -->
+  <section class="kpis" aria-label="Monthly summary">
+    <article class="kpi">
+      <span class="kpi-label">💰 Total Salary / month</span>
+      <strong class="kpi-value" id="kpiSalary">RM 0.00</strong>
+      <span class="kpi-note" id="kpiSalaryNote">Maybank + Grab</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">🧾 Total Commitments <em>(auto-sum)</em></span>
+      <strong class="kpi-value" id="kpiCommitments">RM 0.00</strong>
+      <span class="kpi-note" id="kpiCommitmentsNote">0 items</span>
+    </article>
+    <article class="kpi">
+      <span class="kpi-label">🛒 Expenses this month</span>
+      <strong class="kpi-value" id="kpiExpenses">RM 0.00</strong>
+      <span class="kpi-note" id="kpiExpensesNote">No purchases added yet</span>
+    </article>
+    <article class="kpi kpi-balance" id="balanceCard">
+      <span class="kpi-label">⚖️ Balance Left</span>
+      <strong class="kpi-value" id="kpiBalance">RM 0.00</strong>
+      <span class="kpi-note" id="kpiBalanceNote">Salary − Commitments − Expenses</span>
+    </article>
+  </section>
+
+  <section class="allocation" aria-label="Salary allocation">
+    <div class="alloc-head">
+      <span>Where your salary goes</span>
+      <span id="allocText">Enter your salary to see the breakdown</span>
+    </div>
+    <div class="alloc-bar" role="img" aria-label="Salary allocation bar">
+      <div class="alloc-seg commit" id="allocCommit" style="width:0%"></div>
+      <div class="alloc-seg expense" id="allocExpense" style="width:0%"></div>
+      <div class="alloc-seg left" id="allocLeft" style="width:100%"></div>
+    </div>
+    <div class="alloc-legend">
+      <span><i class="dot commit"></i> Commitments <b id="allocCommitPct">0%</b></span>
+      <span><i class="dot expense"></i> Expenses <b id="allocExpensePct">0%</b></span>
+      <span><i class="dot left"></i> Left in hand <b id="allocLeftPct">100%</b></span>
+    </div>
+  </section>
+
+  <!-- ===== SALARY ===== -->
+  <section class="panel" aria-labelledby="salaryTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="salaryTitle">Monthly Salary</h2>
+        <p>Your income sources. This total automatically deducts your commitments &amp; expenses above.</p>
+      </div>
+      <div class="salary-total">
+        <span>Total Salary</span>
+        <strong id="salaryTotal">RM 0.00</strong>
+      </div>
+    </div>
+
+    <div class="salary-grid">
+
+      <!-- Maybank -->
+      <article class="salary-card maybank-card">
+        <div class="bank-logo maybank-logo" role="img" aria-label="Maybank logo">
+          <!-- Recreated Maybank-style badge: yellow field, black tiger stripes + wordmark -->
+          <svg viewBox="0 0 220 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="220" height="64" rx="10" fill="#FFCE00"/>
+            <g fill="#111" aria-hidden="true">
+              <path d="M14 12l10 18-13 2 9 8-11 3 12 9H8L2 42l12-2-8-9 12-1-9-7z"/>
+              <path d="M34 10l5 12-8 3 7 6-9 2 8 7H26l-4-9 9-2-6-7 8-1z" opacity=".85"/>
+            </g>
+            <text x="52" y="41" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="900" font-style="italic" fill="#111" letter-spacing="-0.5">Maybank</text>
+            <text x="54" y="55" font-family="Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#111" opacity=".75">HUMANISING FINANCIAL SERVICES</text>
+          </svg>
+        </div>
+        <label class="field">
+          <span>Salary paid into Maybank (RM / month)</span>
+          <input type="number" id="salaryMaybank" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 4500.00">
+        </label>
+        <p class="field-note">Main bank account — commitments &amp; bills are deducted from here.</p>
+      </article>
+
+      <!-- Grab -->
+      <article class="salary-card grab-card">
+        <div class="bank-logo grab-logo" role="img" aria-label="Grab logo">
+          <svg viewBox="0 0 220 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="220" height="64" rx="10" fill="#00B14F"/>
+            <circle cx="34" cy="32" r="17" fill="none" stroke="#fff" stroke-width="5"/>
+            <circle cx="34" cy="32" r="5" fill="#fff"/>
+            <text x="62" y="43" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="900" fill="#fff" letter-spacing="-1">Grab</text>
+            <text x="64" y="56" font-family="Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#fff" opacity=".85">GRABDRIVER / E-HAILING INCOME</text>
+          </svg>
+        </div>
+        <label class="field">
+          <span>Grab income (RM / month)</span>
+          <input type="number" id="salaryGrab" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 1200.00">
+        </label>
+        <p class="field-note">Side income from Grab — fares / incentives you earned this month.</p>
+      </article>
+
+    </div>
+    <p class="hint" id="afterCommitmentsHint">After commitments only: <b>RM 0.00</b> — expenses you add below will reduce this further.</p>
+  </section>
+
+  <!-- ===== COMMITMENTS ===== -->
+  <section class="panel" aria-labelledby="commitTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="commitTitle">Monthly Commitments</h2>
+        <p>Everything is editable — purpose, amount, Fixed/Unfixed and duration. Totals update automatically.</p>
+      </div>
+      <button class="btn btn-gold" id="addCommitmentBtn" type="button">+ Add Commitment</button>
+    </div>
+
+    <div class="chips" id="commitChips" aria-live="polite"></div>
+
+    <div class="table-scroll">
+      <table class="data-table" id="commitTable">
+        <thead>
+          <tr>
+            <th class="col-no">No.</th>
+            <th>Purpose / List</th>
+            <th>Amount (RM)</th>
+            <th>Remark</th>
+            <th>Duration</th>
+            <th class="col-paid" title="Tick when paid this month">Paid?</th>
+            <th class="col-actions"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="commitBody"></tbody>
+        <tfoot>
+          <tr class="tfoot-total">
+            <td colspan="2">Total <span class="tfoot-note">(auto-sum, all rows)</span></td>
+            <td id="tfootTotal">RM 0.00</td>
+            <td colspan="3" id="tfootSplit"></td>
+            <td></td>
+          </tr>
+          <tr class="tfoot-transfer">
+            <td colspan="2">Total Transfer — Sayang <span class="tfoot-note">(for reference, from your sheet — not in total above)</span></td>
+            <td>
+              <input type="number" id="transferSayang" min="0" step="0.01" inputmode="decimal" aria-label="Total Transfer to Sayang in ringgit">
+            </td>
+            <td colspan="4" class="tfoot-note-cell">Editable — change anytime, it is not deducted twice.</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="hint">💡 Fixed = same amount every month (loan, insurance, subscription). Unfixed = varies (TNB, Air, SPayLater) — type the month’s amount when the bill arrives; blank counts as RM 0.</p>
+  </section>
+
+  <!-- ===== EXPENSES ===== -->
+  <section class="panel" aria-labelledby="expenseTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="expenseTitle">My Expenses <span class="badge">add when you purchase</span></h2>
+        <p>Every purchase you add here is deducted from your balance instantly, so the “Balance Left” above is always real.</p>
+      </div>
+      <div class="salary-total">
+        <span id="expenseMonthLabel">Expenses this month</span>
+        <strong id="expenseTotalSide">RM 0.00</strong>
+      </div>
+    </div>
+
+    <div class="expense-grid">
+      <form class="expense-form" id="expenseForm">
+        <h3 id="expenseFormTitle">+ Add a purchase</h3>
+        <label class="field">
+          <span>What did you buy? *</span>
+          <input type="text" id="expTitle" required placeholder="e.g. Groceries at KK Mart" autocomplete="off">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Amount (RM) *</span>
+            <input type="number" id="expAmount" required min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+          </label>
+          <label class="field">
+            <span>Date</span>
+            <input type="date" id="expDate">
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            <span>Category</span>
+            <select id="expCategory">
+              <option>Food &amp; Drinks</option>
+              <option>Groceries</option>
+              <option>Transport / Petrol</option>
+              <option>Shopping</option>
+              <option>Entertainment</option>
+              <option>Health</option>
+              <option>Family</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Paid from</span>
+            <select id="expSource">
+              <option>Maybank</option>
+              <option>Grab</option>
+              <option>Touch ’n Go</option>
+              <option>Cash</option>
+              <option>Card</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Note <em>(optional)</em></span>
+          <input type="text" id="expNote" placeholder="e.g. belanja family, top-up petrol…" autocomplete="off">
+        </label>
+        <div class="btn-row">
+          <button class="btn btn-gold" type="submit" id="expSubmitBtn">Add expense</button>
+          <button class="btn btn-ghost" type="button" id="expCancelEdit" hidden>Cancel edit</button>
+        </div>
+        <p class="hint" id="balancePreview"></p>
+      </form>
+
+      <div class="expense-list-wrap">
+        <div class="expense-list-head">
+          <h3 id="expenseListTitle">Purchases</h3>
+          <div class="chips" id="expenseChips"></div>
+        </div>
+        <div id="expenseList" class="expense-list"></div>
+        <p class="empty-state" id="expenseEmpty">
+          🌱 No expenses yet for this month.<br>
+          When you spend, add it on the left — your balance will drop immediately and you’ll always know what’s left.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer-note">Salary &amp; commitments repeat every month. Expenses are tracked per month — use the month picker at the top to review past months. Your data auto-saves in this browser (localStorage), no account needed. <span id="saveStatus" role="status"></span></p>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
