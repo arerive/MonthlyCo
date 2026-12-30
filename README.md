@@ -31,12 +31,15 @@ browser's `localStorage`.
   Sayang + Rumah + Motor + Pengasuh + Hanna Insurance = RM 1,580,
   matching the original sheet.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,
-  paid-from Maybank/Grab/Touch ’n Go/Cash/Card, note). Entries are edited with
+  paid-from Maybank/Grab/CIMB/Touch ’n Go/Cash/Atome/Shopee, note). Entries are edited with
   the **Edit** button or deleted; totals and per-source breakdowns update instantly.
-- **My Claim** — a card before My Debt for claims (title, amount, date, category,
-  paid-from, note) with the same add/edit/delete flow as expenses. It only sums
-  up in the gold **Total - Credit Card** row below its list — claims never change
-  salary or balance.
+- **My Claim** — a card before My Debt for claims paid by **Card** only (title,
+  amount, date, category, note) with the same add/edit/delete flow as expenses.
+  Claims are tracked per month like expenses: the gold **Total - Credit Card**
+  row below the list deducts from Balance Left in the claim's month only —
+  claims do not carry forward. A **To Debt** button on each claim transfers an
+  unpaid claim into My Debt (lender “Card”), where it then carries forward
+  until Paid.
 - **My Debt** — a separate card for what you owe (title, amount owed, optional due
   date, manually-typed lender/bank, note) with the same add/edit/delete flow as
   expenses. It only sums up on its own card — debts never deduct from salary or
@@ -46,10 +49,12 @@ browser's `localStorage`.
   expense whose description is just the lender/bank). Until then, an unpaid debt is brought forward: it deducts from each
   later month's brought-forward balance. Debts are edited with the **Edit** button.
 - **Balance Left KPI + salary allocation bar** — always shows
-  `Brought forward + Salary − Paid commitments − Expenses`, turning red if you overspend.
-- **Month picker** — commitments & salary repeat every month; expenses and Paid
-  ticks are tracked per month, so you can review any past month. Expenses do not
-  bring forward to the next month; unpaid debt does (see above).
+  `Brought forward + Salary − Paid commitments − Expenses − Total - Credit Card`, turning red if you overspend.
+- **Month picker** — commitments & salary repeat every month; expenses, claims
+  and Paid ticks are tracked per month, so you can review any past month.
+  Expenses and claims do not bring forward to the next month; unpaid debt does
+  (see above) — transfer an unpaid claim with its **To Debt** button to make it
+  carry forward as debt.
 - **Export CSV**, **Export/Import Data** (a JSON file of everything — import it on
   another device/browser to access the same data there), and **Reset** (back to
   the original spreadsheet data) in the header. Data auto-saves in the browser;

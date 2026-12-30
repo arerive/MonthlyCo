@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank & Grab, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -200,9 +200,11 @@
             <select id="expSource">
               <option>Maybank</option>
               <option>Grab</option>
+              <option>CIMB</option>
               <option>Touch ’n Go</option>
               <option>Cash</option>
-              <option>Card</option>
+              <option>Atome</option>
+              <option>Shopee</option>
             </select>
           </label>
         </div>
@@ -236,7 +238,7 @@
     <div class="panel-head">
       <div>
         <h2 id="claimTitle">My Claim</h2>
-        <p>Claims you made, e.g. by credit card, to claim back. This card only sums them up below — it does not change your salary or balance.</p>
+        <p>Claims you made by credit card (Paid from is always Card). <b>Total - Credit Card</b> deducts from your Balance Left in the claim's month only — claims do not carry forward. If a claim is not paid, tap <b>To Debt</b> to move it to My Debt.</p>
       </div>
     </div>
 
@@ -257,31 +259,19 @@
             <input type="date" id="clDate">
           </label>
         </div>
-        <div class="field-row">
-          <label class="field">
-            <span>Category</span>
-            <select id="clCategory">
-              <option>Food &amp; Drinks</option>
-              <option>Groceries</option>
-              <option>Transport / Petrol</option>
-              <option>Shopping</option>
-              <option>Entertainment</option>
-              <option>Health</option>
-              <option>Family</option>
-              <option>Other</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Paid from</span>
-            <select id="clSource">
-              <option>Card</option>
-              <option>Maybank</option>
-              <option>Grab</option>
-              <option>Touch ’n Go</option>
-              <option>Cash</option>
-            </select>
-          </label>
-        </div>
+        <label class="field">
+          <span>Category</span>
+          <select id="clCategory">
+            <option>Food &amp; Drinks</option>
+            <option>Groceries</option>
+            <option>Transport / Petrol</option>
+            <option>Shopping</option>
+            <option>Entertainment</option>
+            <option>Health</option>
+            <option>Family</option>
+            <option>Other</option>
+          </select>
+        </label>
         <label class="field">
           <span>Note <em>(optional)</em></span>
           <input type="text" id="clNote" placeholder="e.g. claim from HR, receipt attached…" autocomplete="off">
@@ -296,8 +286,8 @@
         <h3 id="claimListTitle">My claims</h3>
         <div id="claimList" class="expense-list"></div>
         <p class="empty-state" id="claimEmpty">
-          🌱 No claims yet.<br>
-          Add a claim on the left — it only sums up in the total row below.
+          🌱 No claims this month yet.<br>
+          Add a claim on the left — its total deducts from Balance Left this month only.
         </p>
         <div class="claim-total-row">
           <span>Total - Credit Card</span>
@@ -362,10 +352,10 @@
     </div>
   </section>
 
-  <p class="footer-note">Salary &amp; commitments repeat every month. Expenses are tracked per month — use the month picker at the top to review past months, and any leftover balance is brought forward to the next month. Debts are a running list that only sums up on their card. Your data auto-saves in this browser (localStorage), no account needed — use <b>Export Data / Import Data</b> at the top to carry the same data to another device. <span id="saveStatus" role="status"></span></p>
+  <p class="footer-note">Salary &amp; commitments repeat every month. Expenses are tracked per month — use the month picker at the top to review past months, and any leftover balance is brought forward to the next month. Claims deduct from Balance Left in their own month only and do not carry forward — tap <b>To Debt</b> on a claim to move an unpaid claim into My Debt. Debts are a running list that only sums up on their card. Your data auto-saves in this browser (localStorage), no account needed — use <b>Export Data / Import Data</b> at the top to carry the same data to another device. <span id="saveStatus" role="status"></span></p>
 
 </main>
 
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

@@ -108,7 +108,7 @@ function sanitizeState(parsed) {
       .map((e) => ({
         id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
         date: String(e.date ?? ""), category: String(e.category || "Other"),
-        source: String(e.source || "Card"), note: String(e.note ?? ""),
+        source: "Card", note: String(e.note ?? ""),
       })),
     debts: (Array.isArray(parsed.debts) ? parsed.debts : [])
       .filter((x) => x && typeof x === "object")
@@ -253,13 +253,16 @@ function totals() {
   const salaryTotal = num(state.salary.maybank) + num(state.salary.grab);
   const monthExpenses = expensesForMonth(ym);
   const expenseTotal = monthExpenses.reduce((a, e) => a + num(e.amount), 0);
+  const monthClaims = claimsForMonth(ym);
+  const claimTotal = monthClaims.reduce((a, e) => a + num(e.amount), 0);
   const carryForward = computeCarryForward(ym);
-  // Balance Left deducts only PAID commitments (tick Paid to deduct) + this month's expenses,
+  // Balance Left deducts only PAID commitments (tick Paid to deduct) + this month's expenses
+  // + this month's Total - Credit Card (claims count only in their own month — no carry-forward),
   // plus whatever was left over from previous months brought forward.
-  const balance = carryForward + salaryTotal - paidTotal - expenseTotal;
+  const balance = carryForward + salaryTotal - paidTotal - expenseTotal - claimTotal;
   return {
     ym, commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
-    sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, carryForward,
+    sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, claimTotal, monthClaims, carryForward,
     balance,
     afterCommitments: salaryTotal - paidTotal,
   };
@@ -268,6 +271,11 @@ function totals() {
 function expensesForMonth(month) {
   if (!month) return state.expenses;
   return state.expenses.filter((e) => String(e.date || "").startsWith(month));
+}
+
+function claimsForMonth(month) {
+  if (!month) return state.claims;
+  return state.claims.filter((e) => String(e.date || "").startsWith(month));
 }
 
 /* Solid-filled SVG icons for the commitment row actions (pencil slanted like a forward slash). */
@@ -350,26 +358,31 @@ function renderExpenses(list) {
   els.expenseEmpty.style.display = sorted.length ? "none" : "";
 }
 
-/* ---------- render: claims (sums up in the Total - Credit Card row below the list only — never touches salary/balance) ---------- */
+/* ---------- render: claims (per month like expenses — the Total - Credit Card row below
+   the list deducts from Balance Left in the claim's month only, no carry-forward;
+   the To Debt button moves an unpaid claim into My Debt) ---------- */
 function renderClaims() {
-  const sorted = [...state.claims].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  const total = state.claims.reduce((a, c) => a + num(c.amount), 0);
+  const ym = els.month.value || currentMonthKey();
+  const monthClaims = claimsForMonth(ym).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const total = monthClaims.reduce((a, c) => a + num(c.amount), 0);
   $("claimTotalRow").textContent = fmt(total);
-  els.claimList.innerHTML = sorted.map((e) => `
+  $("claimListTitle").textContent = `Claims in ${monthName(ym)}`;
+  els.claimList.innerHTML = monthClaims.map((e) => `
     <div class="expense-item" data-id="${e.id}">
       <div class="expense-item-main">
         <div class="expense-item-title">${esc(e.title)} <span class="expense-cat">${esc(e.category || "Other")}</span></div>
         <div class="expense-meta">${esc(e.date)} · Paid from ${esc(e.source || "Card")}${e.note ? " · " + esc(e.note) : ""}</div>
       </div>
       <div class="expense-amount claim-amount">
-        <strong>+ ${fmt(num(e.amount))}</strong>
+        <strong>− ${fmt(num(e.amount))}</strong>
         <div class="expense-actions">
           <button type="button" class="small-btn" data-action="edit">Edit</button>
+          <button type="button" class="small-btn" data-action="to-debt" title="Transfer to My Debt" aria-label="Transfer ${esc(e.title)} to My Debt">To Debt</button>
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
       </div>
     </div>`).join("");
-  els.claimEmpty.style.display = sorted.length ? "none" : "";
+  els.claimEmpty.style.display = monthClaims.length ? "none" : "";
 }
 
 /* ---------- render: debts (sums up on its own card only — never touches salary/balance) ---------- */
@@ -419,8 +432,8 @@ function renderSummary() {
 
   // Allocation bar (this month's salary: paid commitments + expenses + left in hand)
   const pct = (v) => (t.salaryTotal > 0 ? Math.min(100, Math.max(0, (v / t.salaryTotal) * 100)) : 0);
-  const cPct = pct(t.paidTotal), ePct = pct(t.expenseTotal);
-  const lPct = Math.max(0, 100 - cPct - ePct);
+  const cPct = pct(t.paidTotal), ePct = pct(t.expenseTotal), clPct = pct(t.claimTotal);
+  const lPct = Math.max(0, 100 - cPct - ePct - clPct);
   $("allocCommit").style.width = cPct + "%";
   $("allocExpense").style.width = ePct + "%";
   $("allocLeft").style.width = lPct + "%";
@@ -429,7 +442,7 @@ function renderSummary() {
   const allocDenom = t.salaryTotal + t.carryForward;
   $("allocLeftPct").textContent = Math.round((allocDenom > 0 ? Math.min(100, Math.max(0, t.balance / allocDenom * 100)) : 100)) + "%";
   $("allocText").textContent = (t.salaryTotal > 0 || t.carryForward !== 0)
-    ? `${t.carryForward !== 0 ? `Brought forward ${fmt(t.carryForward)} + ` : ""}Salary ${fmt(t.salaryTotal)} − Paid commitments ${fmt(t.paidTotal)} − Expenses (${monthLabel}) ${fmt(t.expenseTotal)} = ${fmt(t.balance)} left`
+    ? `${t.carryForward !== 0 ? `Brought forward ${fmt(t.carryForward)} + ` : ""}Salary ${fmt(t.salaryTotal)} − Paid commitments ${fmt(t.paidTotal)} − Expenses (${monthLabel}) ${fmt(t.expenseTotal)}${t.claimTotal > 0 ? ` − Total - Credit Card ${fmt(t.claimTotal)}` : ""} = ${fmt(t.balance)} left`
     : "Enter your Maybank / Grab salary below to see the breakdown";
 
   $("salaryTotal").textContent = fmt(t.salaryTotal);
@@ -691,7 +704,7 @@ els.claimForm.addEventListener("submit", (e) => {
     title, amount,
     date: els.clDate.value || todayISO(),
     category: $("clCategory").value,
-    source: $("clSource").value,
+    source: "Card",
     note: $("clNote").value.trim(),
   };
   if (editingClaimId) {
@@ -700,7 +713,7 @@ els.claimForm.addEventListener("submit", (e) => {
   } else {
     state.claims.push({ id: uid(), ...data });
   }
-  save(); resetClaimForm(); renderClaims();
+  save(); resetClaimForm(); renderClaims(); renderSummary();
 });
 
 $("clCancelEdit").addEventListener("click", resetClaimForm);
@@ -713,24 +726,38 @@ els.claimList.addEventListener("click", (e) => {
     if (!confirm(`Delete claim “${cl.title}” (${fmt(num(cl.amount))})?`)) return;
     state.claims = state.claims.filter((x) => x.id !== cl.id);
     if (editingClaimId === cl.id) resetClaimForm();
-    save(); renderClaims();
+    save(); renderClaims(); renderSummary();
   } else if (btn.dataset.action === "edit") {
     editingClaimId = cl.id;
     $("clTitle").value = cl.title; $("clAmount").value = cl.amount;
     els.clDate.value = cl.date || todayISO();
     $("clCategory").value = cl.category || "Other";
-    $("clSource").value = cl.source || "Card";
     $("clNote").value = cl.note || "";
     $("claimFormTitle").textContent = "✏️ Edit claim";
     $("clSubmitBtn").textContent = "Save changes";
     $("clCancelEdit").hidden = false;
     if (els.claimForm.scrollIntoView) els.claimForm.scrollIntoView({ behavior: "smooth", block: "center" });
     $("clTitle").focus();
+  } else if (btn.dataset.action === "to-debt") {
+    // Unpaid claim → move it to My Debt (lender "Card", due date = claim date). Instant, no
+    // popup (like the debt Paid button). As a debt it then carries forward until Paid.
+    state.debts.push({
+      id: uid(),
+      title: cl.title,
+      amount: num(cl.amount),
+      due: cl.date || "",
+      lender: "Card",
+      note: cl.note || "",
+      createdMonth: MONTH_KEY_RE.test(String(cl.date || "").slice(0, 7)) ? String(cl.date).slice(0, 7) : (els.month.value || currentMonthKey()),
+    });
+    state.claims = state.claims.filter((x) => x.id !== cl.id);
+    if (editingClaimId === cl.id) resetClaimForm();
+    save(); renderClaims(); renderDebts(); renderSummary();
   }
 });
 
 /* ---------- month picker ---------- */
-els.month.addEventListener("change", () => { renderCommitments(); renderSummary(); });
+els.month.addEventListener("change", () => { renderCommitments(); renderClaims(); renderSummary(); });
 
 /* ---------- export & reset ---------- */
 $("exportBtn").addEventListener("click", () => {
