@@ -14,16 +14,19 @@ browser's `localStorage`.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
-  Rows are read-only until you click **Edit** (then Save/Cancel); **Delete** removes
-  a row. All table text is centered. Auto-sum shows Total, Fixed and Unfixed
-  subtotals, plus a “Paid this month” tick per row. Rows ticked **♥ Sayang**
-  (in Edit mode) auto-sum into *Total Transfer — Sayang* with a full breakdown
-  line — that total itself is calculated, not editable (not double-counted above).
-  By default Sayang + Rumah + Motor + Pengasuh + Hanna Insurance = RM 1,580,
+  Rows are read-only until you click the pencil icon (then Save/Cancel); the trash
+  icon deletes a row. All table text is centered. Auto-sum shows Total, Fixed and
+  Unfixed subtotals, plus a “Paid this month” tick per row. Rows ticked **Sayang**
+  (in Edit mode) auto-sum into *Total Transfer — Sayang* — that total itself is
+  calculated, not editable (not double-counted above). By default
+  Sayang + Rumah + Motor + Pengasuh + Hanna Insurance = RM 1,580,
   matching the original sheet.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,
   paid-from Maybank/Grab/Touch ’n Go/Cash/Card, note). Edit or delete entries;
   totals and per-source breakdowns update instantly.
+- **Debt** — a separate card for what you owe (title, amount owed, optional due
+  date, lender, note) with the same add/edit/delete flow as expenses. It only
+  sums up on its own card — debts never deduct from salary or balance.
 - **Balance Left KPI + salary allocation bar** — always shows
   `Salary − Commitments − Expenses`, turning red if you overspend the month.
 - **Month picker** — commitments & salary repeat every month; expenses are tracked

@@ -106,9 +106,12 @@ table.data-table{border-collapse:collapse;width:100%;min-width:840px;font-size:1
 .col-paid{width:64px}
 .col-sayang{width:132px}
 .col-actions{min-width:112px}
-.icon-btn{background:none;border:1px solid var(--line2);color:var(--text);border-radius:9px;width:37px;height:37px;font-size:16px;line-height:1;cursor:pointer;padding:0}
-.icon-btn:hover{border-color:#666;background:#1c1c1c}
-.icon-btn.del:hover{border-color:#7f1d1d;background:#1a0505}
+.icon-btn{background:none;border:1px solid var(--line2);color:#e5e5e5;border-radius:9px;width:37px;height:37px;line-height:1;cursor:pointer;padding:0}
+.icon-btn svg{width:17px;height:17px;display:block;margin:0 auto}
+.icon-btn.edit:hover{color:var(--gold);border-color:#6b5600;background:#1c1a08}
+.icon-btn.del{color:#fca5a5}
+.icon-btn.del:hover{color:#f87171;border-color:#7f1d1d;background:#1a0505}
+.pencil-icon{display:block;transform:rotate(90deg)}
 .sayang-toggle{display:inline-flex;align-items:center;gap:6px;justify-content:center;font-size:13px;font-weight:700;color:#fb7185;cursor:pointer;white-space:nowrap}
 .cell-name{font-weight:600}
 .cell-amount{font-variant-numeric:tabular-nums}
@@ -137,7 +140,6 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
 #tfootSplit{font-size:12.5px;font-weight:600}
 .data-table tfoot tr.tfoot-transfer td{background:#8a6d00;color:#111}
 #transferSayangTotal{font-variant-numeric:tabular-nums;font-size:16px}
-.data-table tfoot tr.tfoot-sayang-breakdown td{background:#775c00;color:#111;font-weight:600;font-size:13px}
 .tfoot-note-cell{font-weight:500!important;font-size:12.5px}
 
 /* Expenses */
@@ -153,6 +155,7 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
 .expense-meta{font-size:12.5px;color:var(--muted);margin-top:2px;word-break:break-word}
 .expense-amount{text-align:right;flex-shrink:0}
 .expense-amount strong{color:#fb923c;font-variant-numeric:tabular-nums}
+.debt-amount strong{color:#f87171}
 .expense-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:5px}
 .small-btn{background:none;border:1px solid var(--line2);color:var(--muted);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
 .small-btn:hover{color:var(--text);border-color:#555}
