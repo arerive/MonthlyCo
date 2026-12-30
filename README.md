@@ -9,15 +9,18 @@ browser's `localStorage`.
 
 ## Features
 
-- **Monthly Salary** — editable amounts for **Maybank** and **Grab** (with logos).
+- **Monthly Salary** — editable amounts for **Maybank** and **Grab**.
   Their total is your monthly income and automatically deducts everything below.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
-  Every **purpose, amount, Fixed/Unfixed remark and duration is editable inline**;
-  add/delete rows anytime. Auto-sum shows Total, Fixed and Unfixed subtotals,
-  plus a “Paid this month” tick per row. *Total Transfer — Sayang (RM 1,580)*
-  is kept as an editable reference figure (not double-counted in the total).
+  Rows are read-only until you click **Edit** (then Save/Cancel); **Delete** removes
+  a row. All table text is centered. Auto-sum shows Total, Fixed and Unfixed
+  subtotals, plus a “Paid this month” tick per row. Rows ticked **♥ Sayang**
+  (in Edit mode) auto-sum into *Total Transfer — Sayang* with a full breakdown
+  line — that total itself is calculated, not editable (not double-counted above).
+  By default Sayang + Rumah + Motor + Pengasuh + Hanna Insurance = RM 1,580,
+  matching the original sheet.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,
   paid-from Maybank/Grab/Touch ’n Go/Cash/Card, note). Edit or delete entries;
   totals and per-source breakdowns update instantly.

@@ -14,8 +14,7 @@
   <div class="wrap topbar-inner">
     <div>
       <p class="eyebrow">Personal finance</p>
-      <h1>MONTHLY COMMITMENTS</h1>
-      <p class="sub">Salary in &nbsp;·&nbsp; commitments deducted &nbsp;·&nbsp; purchases tracked &nbsp;=&nbsp; your true balance</p>
+      <h1>Monthly Commitments</h1>
     </div>
     <div class="topbar-actions">
       <label class="month-label" for="monthPicker">Month
@@ -89,18 +88,7 @@
 
       <!-- Maybank -->
       <article class="salary-card maybank-card">
-        <div class="bank-logo maybank-logo" role="img" aria-label="Maybank logo">
-          <!-- Recreated Maybank-style badge: yellow field, black tiger stripes + wordmark -->
-          <svg viewBox="0 0 220 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <rect width="220" height="64" rx="10" fill="#FFCE00"/>
-            <g fill="#111" aria-hidden="true">
-              <path d="M14 12l10 18-13 2 9 8-11 3 12 9H8L2 42l12-2-8-9 12-1-9-7z"/>
-              <path d="M34 10l5 12-8 3 7 6-9 2 8 7H26l-4-9 9-2-6-7 8-1z" opacity=".85"/>
-            </g>
-            <text x="52" y="41" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="900" font-style="italic" fill="#111" letter-spacing="-0.5">Maybank</text>
-            <text x="54" y="55" font-family="Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#111" opacity=".75">HUMANISING FINANCIAL SERVICES</text>
-          </svg>
-        </div>
+        <h3 class="salary-name">Maybank</h3>
         <label class="field">
           <span>Salary paid into Maybank (RM / month)</span>
           <input type="number" id="salaryMaybank" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 4500.00">
@@ -110,15 +98,7 @@
 
       <!-- Grab -->
       <article class="salary-card grab-card">
-        <div class="bank-logo grab-logo" role="img" aria-label="Grab logo">
-          <svg viewBox="0 0 220 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <rect width="220" height="64" rx="10" fill="#00B14F"/>
-            <circle cx="34" cy="32" r="17" fill="none" stroke="#fff" stroke-width="5"/>
-            <circle cx="34" cy="32" r="5" fill="#fff"/>
-            <text x="62" y="43" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="900" fill="#fff" letter-spacing="-1">Grab</text>
-            <text x="64" y="56" font-family="Arial, Helvetica, sans-serif" font-size="8.5" font-weight="700" fill="#fff" opacity=".85">GRABDRIVER / E-HAILING INCOME</text>
-          </svg>
-        </div>
+        <h3 class="salary-name">Grab</h3>
         <label class="field">
           <span>Grab income (RM / month)</span>
           <input type="number" id="salaryGrab" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 1200.00">
@@ -135,7 +115,7 @@
     <div class="panel-head">
       <div>
         <h2 id="commitTitle">Monthly Commitments</h2>
-        <p>Everything is editable — purpose, amount, Fixed/Unfixed and duration. Totals update automatically.</p>
+        <p>Click <b>Edit</b> on a row to change its purpose, amount, Fixed/Unfixed or duration, then press Save. Totals update automatically.</p>
       </div>
       <button class="btn btn-gold" id="addCommitmentBtn" type="button">+ Add Commitment</button>
     </div>
@@ -152,7 +132,8 @@
             <th>Remark</th>
             <th>Duration</th>
             <th class="col-paid" title="Tick when paid this month">Paid?</th>
-            <th class="col-actions"><span class="sr-only">Actions</span></th>
+            <th class="col-sayang" title="Ticked (in Edit mode) rows are summed into Total Transfer — Sayang">♥ Sayang</th>
+            <th class="col-actions">Actions</th>
           </tr>
         </thead>
         <tbody id="commitBody"></tbody>
@@ -162,18 +143,21 @@
             <td id="tfootTotal">RM 0.00</td>
             <td colspan="3" id="tfootSplit"></td>
             <td></td>
+            <td></td>
           </tr>
           <tr class="tfoot-transfer">
-            <td colspan="2">Total Transfer — Sayang <span class="tfoot-note">(for reference, from your sheet — not in total above)</span></td>
-            <td>
-              <input type="number" id="transferSayang" min="0" step="0.01" inputmode="decimal" aria-label="Total Transfer to Sayang in ringgit">
-            </td>
-            <td colspan="4" class="tfoot-note-cell">Editable — change anytime, it is not deducted twice.</td>
+            <td colspan="2">Total Transfer — Sayang <span class="tfoot-note">(auto-sum of ♥ rows — not in total above)</span></td>
+            <td id="transferSayangTotal">RM 0.00</td>
+            <td colspan="5" class="tfoot-note-cell">Auto-calculated — tick ♥ Sayang on a row (in Edit mode) to include it here.</td>
+          </tr>
+          <tr class="tfoot-sayang-breakdown">
+            <td colspan="2">Made up of</td>
+            <td colspan="6" id="transferSayangBreakdown">—</td>
           </tr>
         </tfoot>
       </table>
     </div>
-    <p class="hint">💡 Fixed = same amount every month (loan, insurance, subscription). Unfixed = varies (TNB, Air, SPayLater) — type the month’s amount when the bill arrives; blank counts as RM 0.</p>
+    <p class="hint">💡 Fixed = same amount every month (loan, insurance, subscription). Unfixed = varies (TNB, Air, SPayLater) — click Edit and type the month’s amount when the bill arrives; blank counts as RM 0. Rows marked ♥ are summed into Total Transfer — Sayang below.</p>
   </section>
 
   <!-- ===== EXPENSES ===== -->

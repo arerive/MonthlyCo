@@ -9,7 +9,11 @@ const num = (v) => { const n = parseFloat(String(v).replace(/[^0-9.\-]/g, "")); 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-/* Seeded from the user's spreadsheet screenshot (Total Transfer - Sayang kept for reference). */
+/* Rows ticked as "♥ Sayang" are auto-summed into Total Transfer — Sayang.
+   Default set matches the spreadsheet total exactly: 300 + 525 + 280 + 375 + 100 = RM 1,580. */
+const SAYANG_SEED = new Set(["Sayang", "Rumah", "Motor", "Pengasuh", "Hanna Insurance"]);
+
+/* Seeded from the user's spreadsheet screenshot. */
 function seedState() {
   const rows = [
     ["Sayang", 300.00, "Fixed", "Lifetime"],
@@ -33,8 +37,7 @@ function seedState() {
   ];
   return {
     salary: { maybank: "", grab: "" },
-    transferSayang: 1580.00,
-    commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, paid: false })),
+    commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, paid: false, toSayang: SAYANG_SEED.has(name) })),
     expenses: [],
   };
 }
@@ -47,12 +50,16 @@ function loadState() {
     if (!parsed || !Array.isArray(parsed.commitments)) return seedState();
     parsed.salary = { maybank: "", grab: "", ...(parsed.salary || {}) };
     parsed.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+    // Migrate older saved data: default the ♥ Sayang ticks, drop the old editable transfer total.
+    parsed.commitments.forEach((c) => { if (typeof c.toSayang !== "boolean") c.toSayang = SAYANG_SEED.has(c.name); });
+    delete parsed.transferSayang;
     return parsed;
   } catch { return seedState(); }
 }
 
 let state = loadState();
 let editingExpenseId = null;
+let editingCommitmentId = null;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -74,11 +81,13 @@ function totals() {
   const unfixedTotal = commitmentTotal - fixedTotal;
   const paidTotal = state.commitments.filter((c) => c.paid).reduce((a, c) => a + num(c.amount), 0);
   const paidCount = state.commitments.filter((c) => c.paid).length;
+  const sayangItems = state.commitments.filter((c) => c.toSayang);
+  const sayangTotal = sayangItems.reduce((a, c) => a + num(c.amount), 0);
   const salaryTotal = num(state.salary.maybank) + num(state.salary.grab);
   const monthExpenses = expensesForMonth(els.month.value);
   const expenseTotal = monthExpenses.reduce((a, e) => a + num(e.amount), 0);
   return {
-    commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount,
+    commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, sayangItems, sayangTotal,
     salaryTotal, expenseTotal, monthExpenses,
     balance: salaryTotal - commitmentTotal - expenseTotal,
     afterCommitments: salaryTotal - commitmentTotal,
@@ -90,10 +99,19 @@ function expensesForMonth(month) {
   return state.expenses.filter((e) => String(e.date || "").startsWith(month));
 }
 
-/* ---------- render: commitments table ---------- */
+/* ---------- render: commitments table ----------
+   Rows are read-only text by default (no direct inline editing).
+   Clicking Edit turns that one row into inputs with Save / Cancel. */
 function renderCommitments() {
-  els.commitBody.innerHTML = state.commitments.map((c, i) => `
-    <tr data-id="${c.id}" class="${c.paid ? "is-paid" : ""}">
+  if (!state.commitments.length) {
+    els.commitBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:22px">No commitments yet — click “+ Add Commitment”.</td></tr>`;
+    return;
+  }
+  els.commitBody.innerHTML = state.commitments.map((c, i) => {
+    const paidCell = `<input type="checkbox" class="paid-check" data-field="paid" ${c.paid ? "checked" : ""} aria-label="Paid this month">`;
+    if (c.id === editingCommitmentId) {
+      return `
+    <tr data-id="${c.id}" class="is-editing ${c.paid ? "is-paid" : ""}">
       <td class="cell-no">${i + 1}</td>
       <td class="cell-name"><input type="text" data-field="name" value="${esc(c.name)}" aria-label="Purpose" placeholder="Purpose…"></td>
       <td class="cell-amount"><input type="number" data-field="amount" value="${c.amount === "" || c.amount == null ? "" : c.amount}" min="0" step="0.01" inputmode="decimal" placeholder="—" aria-label="Amount in ringgit"></td>
@@ -104,10 +122,35 @@ function renderCommitments() {
         </select>
       </td>
       <td class="cell-duration"><input type="text" data-field="duration" value="${esc(c.duration)}" aria-label="Duration" placeholder="Lifetime, 2 Years…"></td>
-      <td class="cell-paid"><input type="checkbox" class="paid-check" data-field="paid" ${c.paid ? "checked" : ""} aria-label="Paid this month"></td>
-      <td><button type="button" class="row-delete" data-action="delete" title="Delete row" aria-label="Delete ${esc(c.name)}">✕</button></td>
-    </tr>`).join("") ||
-    `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:22px">No commitments yet — click “+ Add Commitment”.</td></tr>`;
+      <td class="cell-paid">${paidCell}</td>
+      <td class="cell-sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"></td>
+      <td><div class="row-actions">
+        <button type="button" class="small-btn save-btn" data-action="save">Save</button>
+        <button type="button" class="small-btn" data-action="cancel">Cancel</button>
+      </div></td>
+    </tr>`;
+    }
+    return `
+    <tr data-id="${c.id}" class="${c.paid ? "is-paid" : ""}">
+      <td class="cell-no">${i + 1}</td>
+      <td class="cell-name">${esc(c.name) || "—"}</td>
+      <td class="cell-amount">${c.amount === "" || c.amount == null ? "—" : fmt(num(c.amount))}</td>
+      <td class="cell-remark"><span class="remark-pill ${c.remark === "Fixed" ? "fixed" : "unfixed"}">${esc(c.remark)}</span></td>
+      <td class="cell-duration">${esc(c.duration) || "—"}</td>
+      <td class="cell-paid">${paidCell}</td>
+      <td class="cell-sayang" title="${c.toSayang ? "Counted in Total Transfer — Sayang" : "Not counted in Total Transfer — Sayang"}">${c.toSayang ? "♥" : "—"}</td>
+      <td><div class="row-actions">
+        <button type="button" class="small-btn" data-action="edit">Edit</button>
+        <button type="button" class="small-btn del" data-action="delete">Delete</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+}
+
+function focusCommitmentField(id, field) {
+  const tr = els.commitBody.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
+  const el = tr && tr.querySelector(`input[data-field="${field}"]`);
+  if (el) { el.focus(); if (el.select) el.select(); }
 }
 
 /* ---------- render: expenses list ---------- */
@@ -169,12 +212,17 @@ function renderSummary() {
 
   $("tfootTotal").textContent = fmt(t.commitmentTotal);
   $("tfootSplit").textContent = `Fixed ${fmt(t.fixedTotal)} · Unfixed ${fmt(t.unfixedTotal)}`;
-  $("transferSayang").value = state.transferSayang === "" || state.transferSayang == null ? "" : state.transferSayang;
+  // Total Transfer — Sayang is auto-summed from ♥ rows (not editable itself)
+  $("transferSayangTotal").textContent = fmt(t.sayangTotal);
+  $("transferSayangBreakdown").textContent = t.sayangItems.length
+    ? t.sayangItems.map((c) => `${c.name || "—"} ${fmt(num(c.amount))}`).join("  +  ") + `  =  ${fmt(t.sayangTotal)}`
+    : "No items ticked ♥ Sayang yet — click Edit on a row and tick the ♥ box.";
 
   $("commitChips").innerHTML = `
     <span class="chip gold">Fixed <b>${fmt(t.fixedTotal)}</b> (${state.commitments.filter((c) => c.remark === "Fixed").length})</span>
     <span class="chip orange">Unfixed <b>${fmt(t.unfixedTotal)}</b> (${state.commitments.filter((c) => c.remark === "Unfixed").length})</span>
-    <span class="chip green">Paid this month <b>${fmt(t.paidTotal)}</b> (${t.paidCount}/${state.commitments.length})</span>`;
+    <span class="chip green">Paid this month <b>${fmt(t.paidTotal)}</b> (${t.paidCount}/${state.commitments.length})</span>
+    <span class="chip pink">♥ Transfer — Sayang <b>${fmt(t.sayangTotal)}</b> (${t.sayangItems.length} item${t.sayangItems.length === 1 ? "" : "s"})</span>`;
 
   // Expense breakdown chips by source
   const bySource = {};
@@ -207,33 +255,68 @@ function monthName(ym) {
   $(id).addEventListener("input", (e) => { state.salary[key] = e.target.value; save(); renderSummary(); });
 });
 
-$("transferSayang").addEventListener("input", (e) => { state.transferSayang = e.target.value; save(); });
-
-/* ---------- commitments editing (no full re-render while typing) ---------- */
-els.commitBody.addEventListener("input", (e) => {
+/* ---------- commitments: paid tick works directly; everything else needs Edit + Save ---------- */
+els.commitBody.addEventListener("change", (e) => {
+  if (!e.target.matches(".paid-check")) return;
   const tr = e.target.closest("tr[data-id]"); if (!tr) return;
   const item = state.commitments.find((c) => c.id === tr.dataset.id); if (!item) return;
-  const field = e.target.dataset.field;
-  if (field === "paid") { item.paid = e.target.checked; tr.classList.toggle("is-paid", item.paid); }
-  else if (field === "remark") { item.remark = e.target.value; e.target.className = e.target.value === "Fixed" ? "tag-fixed" : "tag-unfixed"; }
-  else item[field] = e.target.value;
+  item.paid = e.target.checked;
+  tr.classList.toggle("is-paid", item.paid);
   save(); renderSummary();
 });
 
 els.commitBody.addEventListener("click", (e) => {
-  const btn = e.target.closest('[data-action="delete"]'); if (!btn) return;
-  const tr = btn.closest("tr[data-id]");
-  const item = state.commitments.find((c) => c.id === tr.dataset.id);
-  if (item && !confirm(`Delete commitment “${item.name}” (${fmt(num(item.amount))})?`)) return;
-  state.commitments = state.commitments.filter((c) => c.id !== tr.dataset.id);
-  save(); renderCommitments(); renderSummary();
+  const btn = e.target.closest("[data-action]"); if (!btn) return;
+  const tr = btn.closest("tr[data-id]"); if (!tr) return;
+  const id = tr.dataset.id;
+  const item = state.commitments.find((c) => c.id === id); if (!item) return;
+  const action = btn.dataset.action;
+
+  if (action === "edit") {
+    editingCommitmentId = id;
+    renderCommitments();
+    focusCommitmentField(id, "name");
+  } else if (action === "cancel") {
+    editingCommitmentId = null;
+    // A brand-new row cancelled before typing anything is removed again
+    if (!String(item.name || "").trim()) state.commitments = state.commitments.filter((c) => c.id !== id);
+    save(); renderCommitments(); renderSummary();
+  } else if (action === "save") {
+    const name = tr.querySelector('[data-field="name"]').value.trim();
+    if (!name) { alert("Please enter a purpose for this commitment."); focusCommitmentField(id, "name"); return; }
+    item.name = name;
+    item.amount = tr.querySelector('[data-field="amount"]').value;
+    item.remark = tr.querySelector('[data-field="remark"]').value;
+    item.duration = tr.querySelector('[data-field="duration"]').value.trim();
+    item.paid = tr.querySelector('[data-field="paid"]').checked;
+    item.toSayang = tr.querySelector('[data-field="toSayang"]').checked;
+    editingCommitmentId = null;
+    save(); renderCommitments(); renderSummary();
+  } else if (action === "delete") {
+    if (!confirm(`Delete commitment “${item.name}” (${fmt(num(item.amount))})?`)) return;
+    state.commitments = state.commitments.filter((c) => c.id !== id);
+    if (editingCommitmentId === id) editingCommitmentId = null;
+    save(); renderCommitments(); renderSummary();
+  }
+});
+
+// Pressing Enter while editing a row saves it
+els.commitBody.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const tr = e.target.closest("tr.is-editing"); if (!tr) return;
+  e.preventDefault();
+  const saveBtn = tr.querySelector('[data-action="save"]');
+  if (saveBtn) saveBtn.click();
 });
 
 $("addCommitmentBtn").addEventListener("click", () => {
-  state.commitments.push({ id: uid(), name: "", amount: "", remark: "Fixed", duration: "Lifetime", paid: false });
+  const item = { id: uid(), name: "", amount: "", remark: "Fixed", duration: "Lifetime", paid: false, toSayang: false };
+  state.commitments.push(item);
+  editingCommitmentId = item.id;
   save(); renderCommitments(); renderSummary();
-  const last = els.commitBody.querySelector("tr:last-child input[data-field='name']");
-  if (last) { last.focus(); last.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  focusCommitmentField(item.id, "name");
+  const tr = els.commitBody.querySelector(`tr[data-id="${CSS.escape(item.id)}"]`);
+  if (tr && tr.scrollIntoView) tr.scrollIntoView({ behavior: "smooth", block: "center" });
 });
 
 /* ---------- expenses: add / edit / delete ---------- */
@@ -292,7 +375,7 @@ els.expenseList.addEventListener("click", (e) => {
     $("expenseFormTitle").textContent = "✏️ Edit purchase";
     $("expSubmitBtn").textContent = "Save changes";
     $("expCancelEdit").hidden = false;
-    els.form.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (els.form.scrollIntoView) els.form.scrollIntoView({ behavior: "smooth", block: "center" });
     $("expTitle").focus();
   }
 });
@@ -310,14 +393,15 @@ $("exportBtn").addEventListener("click", () => {
     `Salary - Grab,${num(state.salary.grab).toFixed(2)}`,
     `Total Salary,${t.salaryTotal.toFixed(2)}`,
     "",
-    "No.,Purpose,Amount (RM),Remark,Duration,Paid",
-    ...state.commitments.map((c, i) => [i + 1, escCsv(c.name), num(c.amount).toFixed(2), c.remark, escCsv(c.duration), c.paid ? "Yes" : "No"].join(",")),
-    `TOTAL,,${t.commitmentTotal.toFixed(2)},,,`,
+    "No.,Purpose,Amount (RM),Remark,Duration,Paid,To Sayang",
+    ...state.commitments.map((c, i) => [i + 1, escCsv(c.name), num(c.amount).toFixed(2), c.remark, escCsv(c.duration), c.paid ? "Yes" : "No", c.toSayang ? "Yes" : "No"].join(",")),
+    ["TOTAL", "", t.commitmentTotal.toFixed(2), "", "", "", ""].join(","),
+    ["Total Transfer - Sayang (auto-sum of To Sayang rows)", "", t.sayangTotal.toFixed(2), "", "", "", escCsv(t.sayangItems.map((c) => c.name).join(" + "))].join(","),
     "",
     `EXPENSES (${monthName(els.month.value)})`,
     "Date,Purpose,Category,Amount (RM),Paid From,Note",
     ...t.monthExpenses.map((e) => [e.date, escCsv(e.title), escCsv(e.category), num(e.amount).toFixed(2), escCsv(e.source), escCsv(e.note)].join(",")),
-    `TOTAL EXPENSES,,${t.expenseTotal.toFixed(2)},,`,
+    ["TOTAL EXPENSES", "", "", t.expenseTotal.toFixed(2), "", ""].join(","),
     "",
     `BALANCE (Salary - Commitments - Expenses),${t.balance.toFixed(2)}`,
   ];
@@ -332,6 +416,7 @@ $("exportBtn").addEventListener("click", () => {
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("Reset ALL data (salary, commitments, expenses) back to your original spreadsheet? This cannot be undone.")) return;
   state = seedState();
+  editingCommitmentId = null;
   save(); init(false);
 });
 
