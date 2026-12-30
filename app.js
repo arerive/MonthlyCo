@@ -9,7 +9,7 @@ const num = (v) => { const n = parseFloat(String(v).replace(/[^0-9.\-]/g, "")); 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-/* Rows ticked as "♥ Sayang" are auto-summed into Total Transfer — Sayang.
+/* Rows ticked "Sayang" are auto-summed into Total Transfer — Sayang.
    Default set matches the spreadsheet total exactly: 300 + 525 + 280 + 375 + 100 = RM 1,580. */
 const SAYANG_SEED = new Set(["Sayang", "Rumah", "Motor", "Pengasuh", "Hanna Insurance"]);
 
@@ -39,6 +39,7 @@ function seedState() {
     salary: { maybank: "", grab: "" },
     commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, paid: false, toSayang: SAYANG_SEED.has(name) })),
     expenses: [],
+    debts: [],
   };
 }
 
@@ -50,7 +51,8 @@ function loadState() {
     if (!parsed || !Array.isArray(parsed.commitments)) return seedState();
     parsed.salary = { maybank: "", grab: "", ...(parsed.salary || {}) };
     parsed.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
-    // Migrate older saved data: default the ♥ Sayang ticks, drop the old editable transfer total.
+    parsed.debts = Array.isArray(parsed.debts) ? parsed.debts : [];
+    // Migrate older saved data: default the Sayang ticks, drop the old editable transfer total.
     parsed.commitments.forEach((c) => { if (typeof c.toSayang !== "boolean") c.toSayang = SAYANG_SEED.has(c.name); });
     delete parsed.transferSayang;
     return parsed;
@@ -60,12 +62,14 @@ function loadState() {
 let state = loadState();
 let editingExpenseId = null;
 let editingCommitmentId = null;
+let editingDebtId = null;
 
 const $ = (id) => document.getElementById(id);
 const els = {
   month: $("monthPicker"), salaryMaybank: $("salaryMaybank"), salaryGrab: $("salaryGrab"),
   commitBody: $("commitBody"), expenseList: $("expenseList"), expenseEmpty: $("expenseEmpty"),
   form: $("expenseForm"), expDate: $("expDate"),
+  debtForm: $("debtForm"), debtList: $("debtList"), debtEmpty: $("debtEmpty"),
 };
 
 function save() {
@@ -99,9 +103,13 @@ function expensesForMonth(month) {
   return state.expenses.filter((e) => String(e.date || "").startsWith(month));
 }
 
+/* Line-style SVG icons for the commitment row actions (pencil rotated 90 degrees). */
+const ICON_EDIT = `<svg class="pencil-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>`;
+const ICON_DELETE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
+
 /* ---------- render: commitments table ----------
    Rows are read-only text by default (no direct inline editing).
-   Clicking Edit turns that one row into inputs with Save / Cancel. */
+   Clicking the pencil icon turns that one row into inputs with Save / Cancel. */
 function renderCommitments() {
   if (!state.commitments.length) {
     els.commitBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:22px">No commitments yet — click “+ Add Commitment”.</td></tr>`;
@@ -138,10 +146,10 @@ function renderCommitments() {
       <td class="cell-remark"><span class="remark-pill ${c.remark === "Fixed" ? "fixed" : "unfixed"}">${esc(c.remark)}</span></td>
       <td class="cell-duration">${esc(c.duration) || "—"}</td>
       <td class="cell-paid">${paidCell}</td>
-      <td class="cell-sayang" title="${c.toSayang ? "Counted in Total Transfer — Sayang" : "Not counted in Total Transfer — Sayang"}">${c.toSayang ? "♥" : "—"}</td>
+      <td class="cell-sayang" title="${c.toSayang ? "Counted in Total Transfer — Sayang" : "Not counted in Total Transfer — Sayang"}">${c.toSayang ? "✓" : "—"}</td>
       <td><div class="row-actions">
-        <button type="button" class="icon-btn" data-action="edit" title="Edit" aria-label="Edit ${esc(c.name)}">✏️</button>
-        <button type="button" class="icon-btn del" data-action="delete" title="Delete" aria-label="Delete ${esc(c.name)}">🗑️</button>
+        <button type="button" class="icon-btn edit" data-action="edit" title="Edit" aria-label="Edit ${esc(c.name)}">${ICON_EDIT}</button>
+        <button type="button" class="icon-btn del" data-action="delete" title="Delete" aria-label="Delete ${esc(c.name)}">${ICON_DELETE}</button>
       </div></td>
     </tr>`;
   }).join("");
@@ -171,6 +179,28 @@ function renderExpenses(list) {
       </div>
     </div>`).join("");
   els.expenseEmpty.style.display = sorted.length ? "none" : "";
+}
+
+/* ---------- render: debts (sums up on its own card only — never touches salary/balance) ---------- */
+function renderDebts() {
+  const sorted = [...state.debts].sort((a, b) => String(a.due || "9999-12-31").localeCompare(String(b.due || "9999-12-31")));
+  const total = state.debts.reduce((a, d) => a + num(d.amount), 0);
+  $("debtTotalSide").textContent = fmt(total);
+  els.debtList.innerHTML = sorted.map((d) => `
+    <div class="expense-item" data-id="${d.id}">
+      <div class="expense-item-main">
+        <div class="expense-item-title">${esc(d.title)} <span class="expense-cat">${esc(d.lender || "Other")}</span></div>
+        <div class="expense-meta">${d.due ? "Due " + esc(d.due) : "No due date"}${d.note ? " · " + esc(d.note) : ""}</div>
+      </div>
+      <div class="expense-amount debt-amount">
+        <strong>${fmt(num(d.amount))}</strong>
+        <div class="expense-actions">
+          <button type="button" class="small-btn" data-action="edit">Edit</button>
+          <button type="button" class="small-btn del" data-action="delete">Delete</button>
+        </div>
+      </div>
+    </div>`).join("");
+  els.debtEmpty.style.display = sorted.length ? "none" : "";
 }
 
 /* ---------- render: all derived numbers ---------- */
@@ -212,17 +242,14 @@ function renderSummary() {
 
   $("tfootTotal").textContent = fmt(t.commitmentTotal);
   $("tfootSplit").textContent = `Fixed ${fmt(t.fixedTotal)} · Unfixed ${fmt(t.unfixedTotal)}`;
-  // Total Transfer — Sayang is auto-summed from ♥ rows (not editable itself)
+  // Total Transfer — Sayang is auto-summed from Sayang-ticked rows (not editable itself)
   $("transferSayangTotal").textContent = fmt(t.sayangTotal);
-  $("transferSayangBreakdown").textContent = t.sayangItems.length
-    ? t.sayangItems.map((c) => `${c.name || "—"} ${fmt(num(c.amount))}`).join("  +  ") + `  =  ${fmt(t.sayangTotal)}`
-    : "No items ticked ♥ Sayang yet — click Edit on a row and tick the ♥ box.";
 
   $("commitChips").innerHTML = `
     <span class="chip gold">Fixed <b>${fmt(t.fixedTotal)}</b> (${state.commitments.filter((c) => c.remark === "Fixed").length})</span>
     <span class="chip orange">Unfixed <b>${fmt(t.unfixedTotal)}</b> (${state.commitments.filter((c) => c.remark === "Unfixed").length})</span>
     <span class="chip green">Paid this month <b>${fmt(t.paidTotal)}</b> (${t.paidCount}/${state.commitments.length})</span>
-    <span class="chip pink">♥ Transfer — Sayang <b>${fmt(t.sayangTotal)}</b> (${t.sayangItems.length} item${t.sayangItems.length === 1 ? "" : "s"})</span>`;
+    <span class="chip pink">Transfer — Sayang <b>${fmt(t.sayangTotal)}</b> (${t.sayangItems.length} item${t.sayangItems.length === 1 ? "" : "s"})</span>`;
 
   // Expense breakdown chips by source
   const bySource = {};
@@ -380,6 +407,60 @@ els.expenseList.addEventListener("click", (e) => {
   }
 });
 
+/* ---------- debts: add / edit / delete (like expenses, but never deducted from salary) ---------- */
+function resetDebtForm() {
+  editingDebtId = null;
+  els.debtForm.reset();
+  $("debtFormTitle").textContent = "+ Add a debt";
+  $("dbSubmitBtn").textContent = "Add debt";
+  $("dbCancelEdit").hidden = true;
+}
+
+els.debtForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const title = $("dbTitle").value.trim();
+  const amount = num($("dbAmount").value);
+  if (!title || amount <= 0) { alert("Please enter what the debt is for and an amount above RM 0."); return; }
+  const data = {
+    title, amount,
+    due: $("dbDue").value || "",
+    lender: $("dbLender").value,
+    note: $("dbNote").value.trim(),
+  };
+  if (editingDebtId) {
+    const db = state.debts.find((x) => x.id === editingDebtId);
+    if (db) Object.assign(db, data);
+  } else {
+    state.debts.push({ id: uid(), ...data });
+  }
+  save(); resetDebtForm(); renderDebts();
+});
+
+$("dbCancelEdit").addEventListener("click", () => { resetDebtForm(); });
+
+els.debtList.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-action]"); if (!btn) return;
+  const wrap = btn.closest(".expense-item");
+  const db = state.debts.find((x) => x.id === wrap.dataset.id); if (!db) return;
+  if (btn.dataset.action === "delete") {
+    if (!confirm(`Delete debt “${db.title}” (${fmt(num(db.amount))})?`)) return;
+    state.debts = state.debts.filter((x) => x.id !== db.id);
+    if (editingDebtId === db.id) resetDebtForm();
+    save(); renderDebts();
+  } else if (btn.dataset.action === "edit") {
+    editingDebtId = db.id;
+    $("dbTitle").value = db.title; $("dbAmount").value = db.amount;
+    $("dbDue").value = db.due || "";
+    $("dbLender").value = db.lender || "Other";
+    $("dbNote").value = db.note || "";
+    $("debtFormTitle").textContent = "✏️ Edit debt";
+    $("dbSubmitBtn").textContent = "Save changes";
+    $("dbCancelEdit").hidden = false;
+    if (els.debtForm.scrollIntoView) els.debtForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    $("dbTitle").focus();
+  }
+});
+
 /* ---------- month picker ---------- */
 els.month.addEventListener("change", renderSummary);
 
@@ -403,6 +484,11 @@ $("exportBtn").addEventListener("click", () => {
     ...t.monthExpenses.map((e) => [e.date, escCsv(e.title), escCsv(e.category), num(e.amount).toFixed(2), escCsv(e.source), escCsv(e.note)].join(",")),
     ["TOTAL EXPENSES", "", "", t.expenseTotal.toFixed(2), "", ""].join(","),
     "",
+    "DEBTS (not deducted from salary)",
+    "Debt,Lender,Amount (RM),Due Date,Note",
+    ...state.debts.map((d) => [escCsv(d.title), escCsv(d.lender), num(d.amount).toFixed(2), d.due || "", escCsv(d.note)].join(",")),
+    ["TOTAL DEBT", "", state.debts.reduce((a, d) => a + num(d.amount), 0).toFixed(2), "", ""].join(","),
+    "",
     `BALANCE (Salary - Commitments - Expenses),${t.balance.toFixed(2)}`,
   ];
   const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -417,6 +503,8 @@ $("resetBtn").addEventListener("click", () => {
   if (!confirm("Reset ALL data (salary, commitments, expenses) back to your original spreadsheet? This cannot be undone.")) return;
   state = seedState();
   editingCommitmentId = null;
+  editingDebtId = null;
+  resetDebtForm();
   save(); init(false);
 });
 
@@ -435,6 +523,7 @@ function init(keepMonth = true) {
   els.salaryGrab.value = state.salary.grab ?? "";
   els.expDate.value = todayISO();
   renderCommitments();
+  renderDebts();
   renderSummary();
 }
 

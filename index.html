@@ -115,7 +115,7 @@
     <div class="panel-head">
       <div>
         <h2 id="commitTitle">Monthly Commitments</h2>
-        <p>Click <b>Edit</b> on a row to change its purpose, amount, Fixed/Unfixed or duration, then press Save. Totals update automatically.</p>
+        <p>Click the pencil icon on a row to change its purpose, amount, Fixed/Unfixed or duration, then press Save. Totals update automatically.</p>
       </div>
       <button class="btn btn-gold" id="addCommitmentBtn" type="button">+ Add Commitment</button>
     </div>
@@ -132,7 +132,7 @@
             <th>Remark</th>
             <th>Duration</th>
             <th class="col-paid" title="Tick when paid this month">Paid?</th>
-            <th class="col-sayang" title="Ticked (in Edit mode) rows are summed into Total Transfer — Sayang">♥ Sayang</th>
+            <th class="col-sayang" title="Ticked (in Edit mode) rows are summed into Total Transfer — Sayang">Sayang</th>
             <th class="col-actions">Actions</th>
           </tr>
         </thead>
@@ -146,20 +146,14 @@
             <td></td>
           </tr>
           <tr class="tfoot-transfer">
-            <td colspan="2">Total Transfer — Sayang <span class="tfoot-note">(auto-sum of ♥ rows — not in total above)</span></td>
+            <td colspan="2">Total Transfer — Sayang <span class="tfoot-note">(auto-sum of Sayang rows — not in total above)</span></td>
             <td id="transferSayangTotal">RM 0.00</td>
-            <td colspan="5" class="tfoot-note-cell">Auto-calculated — tick ♥ Sayang on a row (in Edit mode) to include it here.</td>
-          </tr>
-          <tr class="tfoot-sayang-breakdown">
-            <td colspan="2">Made up of</td>
-            <td colspan="6" id="transferSayangBreakdown">—</td>
+            <td colspan="5" class="tfoot-note-cell">Auto-calculated — tick Sayang on a row (in Edit mode) to include it here.</td>
           </tr>
         </tfoot>
       </table>
     </div>
-    <p class="hint">💡 Fixed = same amount every month (loan, insurance, subscription). Unfixed = varies (TNB, Air, SPayLater) — click Edit and type the month’s amount when the bill arrives; blank counts as RM 0. Rows marked ♥ are summed into Total Transfer — Sayang below.</p>
   </section>
-
   <!-- ===== EXPENSES ===== -->
   <section class="panel" aria-labelledby="expenseTitle">
     <div class="panel-head">
@@ -240,7 +234,71 @@
     </div>
   </section>
 
-  <p class="footer-note">Salary &amp; commitments repeat every month. Expenses are tracked per month — use the month picker at the top to review past months. Your data auto-saves in this browser (localStorage), no account needed. <span id="saveStatus" role="status"></span></p>
+  <!-- ===== DEBT ===== -->
+  <section class="panel" aria-labelledby="debtTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="debtTitle">Debt</h2>
+        <p>What you owe. This card only sums your debts up — it does <b>not</b> deduct from your salary or balance.</p>
+      </div>
+      <div class="salary-total">
+        <span>Total Debt</span>
+        <strong id="debtTotalSide">RM 0.00</strong>
+      </div>
+    </div>
+
+    <div class="expense-grid">
+      <form class="expense-form" id="debtForm">
+        <h3 id="debtFormTitle">+ Add a debt</h3>
+        <label class="field">
+          <span>What is the debt for? *</span>
+          <input type="text" id="dbTitle" required placeholder="e.g. Personal loan balance" autocomplete="off">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Amount owed (RM) *</span>
+            <input type="number" id="dbAmount" required min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+          </label>
+          <label class="field">
+            <span>Due date <em>(optional)</em></span>
+            <input type="date" id="dbDue">
+          </label>
+        </div>
+        <label class="field">
+          <span>Lender / Bank</span>
+          <select id="dbLender">
+            <option>Maybank</option>
+            <option>CIMB</option>
+            <option>Bank Rakyat</option>
+            <option>Aeon</option>
+            <option>Grab</option>
+            <option>SPayLater</option>
+            <option>Family / Friend</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Note <em>(optional)</em></span>
+          <input type="text" id="dbNote" placeholder="e.g. settle before salary day…" autocomplete="off">
+        </label>
+        <div class="btn-row">
+          <button class="btn btn-gold" type="submit" id="dbSubmitBtn">Add debt</button>
+          <button class="btn btn-ghost" type="button" id="dbCancelEdit" hidden>Cancel edit</button>
+        </div>
+      </form>
+
+      <div class="expense-list-wrap">
+        <h3 id="debtListTitle">My debts</h3>
+        <div id="debtList" class="expense-list"></div>
+        <p class="empty-state" id="debtEmpty">
+          🌱 No debts recorded yet.<br>
+          Add what you owe on the left — the total below only sums up here and will not touch your salary or balance.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <p class="footer-note">Salary &amp; commitments repeat every month. Expenses are tracked per month — use the month picker at the top to review past months. Debts are a running list that only sums up on their card. Your data auto-saves in this browser (localStorage), no account needed. <span id="saveStatus" role="status"></span></p>
 
 </main>
 
