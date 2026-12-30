@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank & Grab, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -118,7 +118,7 @@
     <div class="panel-head">
       <div>
         <h2 id="commitTitle">Monthly Commitments</h2>
-        <p>Click the pencil icon on a row to change its purpose, amount, Fixed/Unfixed or duration, then press Save. Totals update automatically.</p>
+        <p>Click the pencil icon on a row to change its purpose, amount, Fixed/Unfixed or duration, then press Save. Add an end date under Duration and it auto-counts down. Totals update automatically.</p>
       </div>
       <button class="btn btn-gold" id="addCommitmentBtn" type="button">+ Add Commitment</button>
     </div>
@@ -142,16 +142,10 @@
         <tbody id="commitBody"></tbody>
         <tfoot>
           <tr class="tfoot-total">
-            <td colspan="2" class="tfoot-label">Total</td>
-            <td id="tfootTotal">RM 0.00</td>
-            <td colspan="3"></td>
-            <td></td>
-            <td></td>
+            <td colspan="8" class="tfoot-label">Total&nbsp;&nbsp;<span id="tfootTotal">RM 0.00</span></td>
           </tr>
           <tr class="tfoot-transfer">
-            <td colspan="2" class="tfoot-label">Total Transfer — Sayang</td>
-            <td id="transferSayangTotal">RM 0.00</td>
-            <td colspan="5"></td>
+            <td colspan="8" class="tfoot-label">Total Transfer — Sayang&nbsp;&nbsp;<span id="transferSayangTotal">RM 0.00</span></td>
           </tr>
         </tfoot>
       </table>
@@ -296,6 +290,6 @@
 
 </main>
 
-<script src="app.js"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

@@ -106,9 +106,13 @@ table.data-table{border-collapse:collapse;width:100%;min-width:840px;font-size:1
 .col-paid{width:64px}
 .col-sayang{width:132px}
 .col-actions{min-width:112px}
-.icon-btn{background:none;border:1px solid var(--line2);color:#e5e5e5;border-radius:9px;width:37px;height:37px;line-height:1;cursor:pointer;padding:0}
-.icon-btn svg{width:17px;height:17px;display:block;margin:0 auto}
+.icon-btn{background:none;border:1px solid var(--line2);color:var(--gold);border-radius:9px;width:40px;height:40px;line-height:1;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.icon-btn svg{width:21px;height:21px;display:block}
 .icon-btn.edit:hover{color:var(--gold);border-color:#6b5600;background:#1c1a08}
+.duration-date{margin-top:6px;font-size:12.5px;padding:6px 8px}
+.small-btn.icon-only{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0;color:var(--gold)}
+.small-btn.icon-only svg{width:17px;height:17px;display:block}
+.small-btn.icon-only:hover{border-color:#6b5600;background:#1c1a08}
 .icon-btn.del{color:#fca5a5}
 .icon-btn.del:hover{color:#f87171;border-color:#7f1d1d;background:#1a0505}
 .pencil-icon{display:block;transform:rotate(-28deg)}
