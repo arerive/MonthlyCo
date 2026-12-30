@@ -14,8 +14,7 @@ body{margin:0;background:radial-gradient(1000px 500px at 50% -10%,#2a2200 0%,var
 .topbar{border-bottom:1px solid var(--line);background:rgba(10,10,10,.85);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}
 .topbar-inner{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:18px 16px 14px;flex-wrap:wrap}
 .eyebrow{margin:0;text-transform:uppercase;letter-spacing:.22em;font-size:11px;color:var(--gold);font-weight:700}
-h1{margin:2px 0 0;font-size:clamp(22px,4vw,34px);font-style:italic;letter-spacing:.02em}
-.sub{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+h1{margin:2px 0 0;font-size:clamp(22px,4vw,32px);font-weight:700;letter-spacing:0}
 .topbar-actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 .month-label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600}
 input[type="month"],input[type="date"]{color-scheme:dark}
@@ -81,7 +80,9 @@ main.wrap{padding-top:20px;padding-bottom:8px}
 /* Salary */
 .salary-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .salary-card{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--radius);padding:16px}
-.bank-logo svg{width:100%;max-width:260px;height:auto;display:block;margin-bottom:14px}
+.salary-name{margin:0 0 14px;font-size:18px;font-weight:800}
+.maybank-card .salary-name{color:var(--maybank)}
+.grab-card .salary-name{color:#3ddc84}
 .maybank-card .field input{border-color:#6b5600}
 .grab-card .field input{border-color:#0b5c2e}
 
@@ -89,41 +90,50 @@ main.wrap{padding-top:20px;padding-bottom:8px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .chip{background:#0d0d0d;border:1px solid var(--line2);border-radius:99px;padding:5px 12px;font-size:12.5px;color:var(--muted)}
 .chip b{color:var(--text)}
-.chip.gold b{color:var(--gold)} .chip.green b{color:var(--green)} .chip.orange b{color:#fb923c}
+.chip.gold b{color:var(--gold)} .chip.green b{color:var(--green)} .chip.orange b{color:#fb923c} .chip.pink b{color:#fb7185}
 
 /* Table */
 .table-scroll{overflow-x:auto;border:1px solid var(--line2);border-radius:12px}
-table.data-table{border-collapse:collapse;width:100%;min-width:680px;font-size:14.5px}
-.data-table th{background:#3a3a3a;color:#fff;text-align:left;padding:10px 12px;font-size:13px;border-bottom:1px solid #555}
-.data-table td{padding:7px 10px;border-bottom:1px solid #232323;background:#000;vertical-align:middle}
+table.data-table{border-collapse:collapse;width:100%;min-width:840px;font-size:14.5px;text-align:center}
+.data-table th{background:#3a3a3a;color:#fff;text-align:center;padding:10px 12px;font-size:13px;border-bottom:1px solid #555}
+.data-table td{padding:9px 10px;border-bottom:1px solid #232323;background:#000;vertical-align:middle;text-align:center}
 .data-table tbody tr:nth-child(even) td{background:#0d0d0d}
 .data-table tbody tr.is-paid td{opacity:.55}
-.data-table tbody tr.is-paid .cell-name input{text-decoration:line-through}
-.col-no{width:44px;text-align:center!important}
+.data-table tbody tr.is-paid .cell-name{text-decoration:line-through}
+.data-table tbody tr.is-editing td{background:#1d1802}
 .data-table .cell-no{text-align:center;color:var(--muted);font-weight:600}
-.col-paid{width:64px;text-align:center!important}
-.col-actions{width:44px}
-.cell-name input,.cell-duration input{background:transparent;border-color:transparent;font-weight:600;text-align:center}
+.col-no{width:44px}
+.col-paid{width:64px}
+.col-sayang{width:92px}
+.col-actions{min-width:158px}
+.cell-name{font-weight:600}
+.cell-amount{font-variant-numeric:tabular-nums}
+.cell-sayang{color:#fb7185;font-size:16px}
+.remark-pill{display:inline-block;border:1px solid;border-radius:99px;padding:2px 11px;font-size:13px;font-weight:700}
+.remark-pill.fixed{color:var(--gold);border-color:#6b5600}
+.remark-pill.unfixed{color:#fb923c;border-color:#7c2d12}
+.row-actions{display:flex;gap:6px;justify-content:center;white-space:nowrap}
+.save-btn{background:var(--gold)!important;border-color:var(--gold)!important;color:#111!important}
+.save-btn:hover{background:#ffd83d!important}
+.cell-name input,.cell-duration input{background:#111;border-color:var(--line2);font-weight:600;text-align:center}
 .cell-duration input{font-weight:400}
-.cell-name input:hover,.cell-duration input:hover,.cell-amount input:hover{border-color:var(--line2)}
-.cell-name input:focus,.cell-duration input:focus,.cell-amount input:focus{background:#111;border-color:var(--gold)}
-.cell-amount{width:150px}
-.cell-amount input{text-align:right;background:transparent;border-color:transparent;font-variant-numeric:tabular-nums}
+.cell-name input:focus,.cell-duration input:focus,.cell-amount input:focus{border-color:var(--gold);outline:none}
+.cell-amount{width:140px}
+.cell-amount input{text-align:center;background:#111;border-color:var(--line2);font-variant-numeric:tabular-nums}
 .cell-remark{width:130px}
 .cell-remark select{padding:7px 8px;font-size:13.5px}
 .tag-fixed{border-color:#6b5600!important;color:var(--gold)!important}
 .tag-unfixed{border-color:#7c2d12!important;color:#fb923c!important}
 input[type="checkbox"].paid-check{width:19px;height:19px;accent-color:var(--green);cursor:pointer;padding:0}
-.cell-paid{text-align:center}
-.row-delete{background:none;border:1px solid transparent;color:#888;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px}
-.row-delete:hover{color:#fca5a5;border-color:#7f1d1d;background:#1a0505}
+input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;cursor:pointer;padding:0}
+.cell-paid,.cell-sayang{text-align:center}
 .data-table tfoot td{background:var(--gold-row);color:#111;font-weight:850;border-bottom:none;padding:11px 12px}
 .data-table tfoot .tfoot-note{font-weight:500;font-size:12px}
 #tfootTotal{font-variant-numeric:tabular-nums;font-size:16px}
 #tfootSplit{font-size:12.5px;font-weight:600}
 .data-table tfoot tr.tfoot-transfer td{background:#8a6d00;color:#111}
-#transferSayang{background:rgba(0,0,0,.18);border-color:rgba(0,0,0,.35);color:#111;font-weight:800;text-align:right;max-width:170px}
-#transferSayang::placeholder{color:#555}
+#transferSayangTotal{font-variant-numeric:tabular-nums;font-size:16px}
+.data-table tfoot tr.tfoot-sayang-breakdown td{background:#775c00;color:#111;font-weight:600;font-size:13px}
 .tfoot-note-cell{font-weight:500!important;font-size:12.5px}
 
 /* Expenses */
