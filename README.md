@@ -26,8 +26,8 @@ browser's `localStorage`.
   column shows **Yes/No**; rows ticked **Sayang** (in Edit mode) auto-sum into
   *Total Transfer — Sayang* — that total itself is calculated, not editable (not
   double-counted above). Adding an **end date** under Duration (in Edit mode)
-  makes that column auto-count down — e.g. “2Y 3M left”, “Ends today”,
-  “Overdue 5D” — instead of the typed duration. By default
+  makes that column auto-count down — e.g. “2 Years and 3 Months left”,
+  “Ends today”, “Overdue by 5 Days” — instead of the typed duration. By default
   Sayang + Rumah + Motor + Pengasuh + Hanna Insurance = RM 1,580,
   matching the original sheet.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,

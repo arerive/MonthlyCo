@@ -169,7 +169,7 @@ function addMonthsToDate(date, months) {
   const day = Math.min(date.getDate(), new Date(y, m + 1, 0).getDate());
   return new Date(y, m, day);
 }
-/* Auto-countdown for a commitment end date, e.g. "2Y 3M left", "Ends today", "Overdue 5D". */
+/* Auto-countdown for a commitment end date, e.g. "2 Years and 3 Months left", "Ends today", "Overdue by 5 Days". */
 function countdownText(iso) {
   const end = parseLocalDate(iso);
   if (!end) return "";
@@ -183,11 +183,15 @@ function countdownText(iso) {
   while (months < 1200 && addMonthsToDate(from, months + 1) <= to) months++;
   const days = Math.round((to - addMonthsToDate(from, months)) / 86400000);
   const y = Math.floor(months / 12), mo = months % 12;
+  const unit = (n, name) => `${n} ${name}${n === 1 ? "" : "s"}`;
   const parts = [];
-  if (y) parts.push(`${y}Y`);
-  if (mo) parts.push(`${mo}M`);
-  if (days || !parts.length) parts.push(`${days}D`);
-  return `${parts.join(" ")}${overdue ? " overdue" : " left"}`;
+  if (y) parts.push(unit(y, "Year"));
+  if (mo) parts.push(unit(mo, "Month"));
+  if (days || !parts.length) parts.push(unit(days, "Day"));
+  const joined = parts.length > 1
+    ? parts.slice(0, -1).join(", ") + " and " + parts[parts.length - 1]
+    : parts[0];
+  return overdue ? `Overdue by ${joined}` : `${joined} left`;
 }
 function displayDuration(c) {
   return c.endDate ? countdownText(c.endDate) : (c.duration || "—");
