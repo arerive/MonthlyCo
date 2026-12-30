@@ -16,8 +16,8 @@ browser's `localStorage`.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
-  Rows are read-only until you click the pencil icon (filled design, tip at the
-  bottom-left corner; then Save/Cancel); the filled trash icon deletes a row. All table text is
+  Rows are read-only until you click the pencil icon (filled design, slanted like
+  a forward slash /; then Save/Cancel); the filled trash icon deletes a row. All table text is
   centered. Auto-sum shows Total, Fixed and Unfixed subtotals. **Paid** is ticked
   per month and deducts from Balance Left as soon as it is ticked. The Sayang
   column shows **Yes/No**; rows ticked **Sayang** (in Edit mode) auto-sum into
@@ -31,9 +31,10 @@ browser's `localStorage`.
 - **Debt** — a separate card for what you owe (title, amount owed, optional due
   date, manually-typed lender/bank, note) with the same add/edit/delete flow as
   expenses. It only sums up on its own card — debts never deduct from salary or
-  balance. Each debt has a **✓ Settle** button: clicking it deletes the debt and
-  deducts the amount from Balance Left (recorded as a settlement expense in the
-  viewed month, so carry-forward stays correct).
+  balance. Each available debt has a **✓ Paid** button: when it is paid in full,
+  click it and the debt is deleted and its amount deducted from Balance Left
+  (recorded as a settlement expense in the viewed month, so carry-forward stays
+  correct).
 - **Balance Left KPI + salary allocation bar** — always shows
   `Brought forward + Salary − Paid commitments − Expenses`, turning red if you overspend.
 - **Month picker** — commitments & salary repeat every month; expenses and Paid
