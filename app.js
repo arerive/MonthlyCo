@@ -36,6 +36,7 @@ function seedState() {
     ["SLoan", 266.55, "Fixed", "2 Years"],
   ];
   return {
+    startMonth: currentMonthKey(),
     salary: { maybank: "", grab: "" },
     commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, endDate: "", paidMonths: {}, toSayang: SAYANG_SEED.has(name) })),
     expenses: [],
@@ -67,7 +68,22 @@ function sanitizeState(parsed) {
     if (c.paid === true && !Object.keys(pm).length) pm[currentMonthKey()] = true;
     return pm;
   };
+  // Tracking start month anchors carry-forward so it stays stable even if
+  // the earliest debt/expense is later deleted or paid off.
+  const startCandidates = [currentMonthKey()];
+  if (MONTH_KEY_RE.test(String(parsed.startMonth || ""))) startCandidates.push(String(parsed.startMonth));
+  (Array.isArray(parsed.expenses) ? parsed.expenses : []).forEach((e) => {
+    const k = String((e && e.date) || "").slice(0, 7);
+    if (MONTH_KEY_RE.test(k)) startCandidates.push(k);
+  });
+  parsed.commitments.forEach((c) => {
+    if (c && c.paidMonths && typeof c.paidMonths === "object") Object.keys(c.paidMonths).forEach((k) => { if (MONTH_KEY_RE.test(k)) startCandidates.push(k); });
+  });
+  (Array.isArray(parsed.debts) ? parsed.debts : []).forEach((x) => {
+    if (x && MONTH_KEY_RE.test(String(x.createdMonth || ""))) startCandidates.push(String(x.createdMonth));
+  });
   const clean = {
+    startMonth: startCandidates.sort()[0],
     salary: { maybank: "", grab: "", ...(parsed.salary || {}) },
     commitments: parsed.commitments.filter((c) => c && typeof c === "object").map((c) => ({
       id: String(c.id || uid()),
@@ -91,6 +107,7 @@ function sanitizeState(parsed) {
       .map((x) => ({
         id: String(x.id || uid()), title: String(x.title ?? ""), amount: num(x.amount),
         due: String(x.due ?? ""), lender: String(x.lender || "Other"), note: String(x.note ?? ""),
+        createdMonth: MONTH_KEY_RE.test(String(x.createdMonth || "")) ? String(x.createdMonth) : currentMonthKey(),
       })),
   };
   // Recovery for older saves that lost their Sayang ticks: if nothing is ticked,
@@ -173,30 +190,31 @@ function setPaidForMonth(c, ym, checked) {
   else delete c.paidMonths[ym];
 }
 
-/* Leftover balance from months before targetYm, brought forward:
-   sum over each earlier month of (salary − paid commitments − expenses). */
+/* Balance brought forward from months before targetYm.
+   Expenses do NOT bring forward (they only affect their own month's balance).
+   What brings forward is each earlier month's (salary − paid commitments),
+   minus any debt that was created in an earlier month and is still unpaid —
+   unpaid debt keeps being brought forward every month until it is Paid. */
 function computeCarryForward(targetYm) {
   if (!MONTH_KEY_RE.test(targetYm || "")) return 0;
   let start = targetYm;
-  state.expenses.forEach((e) => {
-    const k = String(e.date || "").slice(0, 7);
-    if (MONTH_KEY_RE.test(k) && k < start) start = k;
-  });
-  state.commitments.forEach((c) => Object.keys(c.paidMonths || {}).forEach((k) => {
-    if (MONTH_KEY_RE.test(k) && k < start) start = k;
-  }));
+  const consider = (k) => { if (MONTH_KEY_RE.test(k || "") && k < start) start = k; };
+  consider(state.startMonth);
+  state.expenses.forEach((e) => consider(String(e.date || "").slice(0, 7)));
+  state.commitments.forEach((c) => Object.keys(c.paidMonths || {}).forEach(consider));
+  state.debts.forEach((x) => consider(x.createdMonth));
   const salary = num(state.salary.maybank) + num(state.salary.grab);
   let carry = 0;
   let ym = start;
   for (let i = 0; ym < targetYm && i < 240; i++) {
     const paid = state.commitments.reduce((a, c) => a + (paidForMonth(c, ym) ? num(c.amount) : 0), 0);
-    const exp = state.expenses
-      .filter((e) => String(e.date || "").startsWith(ym))
-      .reduce((a, e) => a + num(e.amount), 0);
-    carry += salary - paid - exp;
+    carry += salary - paid;
     ym = addMonth(ym, 1);
   }
-  return carry;
+  const unpaidBroughtForward = state.debts
+    .filter((x) => !x.createdMonth || x.createdMonth < targetYm)
+    .reduce((a, x) => a + num(x.amount), 0);
+  return carry - unpaidBroughtForward;
 }
 
 function totals() {
@@ -230,12 +248,13 @@ function expensesForMonth(month) {
   return state.expenses.filter((e) => String(e.date || "").startsWith(month));
 }
 
-/* Solid-filled SVG trash icon for the commitment row delete action. */
+/* Solid-filled SVG icons for the commitment row actions (pencil slanted like a forward slash). */
+const ICON_EDIT = `<svg class="pencil-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.92 9.83l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>`;
 const ICON_DELETE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg>`;
 
 /* ---------- render: commitments table ----------
    Rows are read-only text by default (no direct inline editing).
-   Clicking Edit turns that one row into inputs with Save / Cancel. */
+   Clicking the pencil icon turns that one row into inputs with Save / Cancel. */
 function renderCommitments() {
   if (!state.commitments.length) {
     els.commitBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:22px">No commitments yet — click “+ Add Commitment”.</td></tr>`;
@@ -276,7 +295,7 @@ function renderCommitments() {
       <td class="cell-paid">${paidCell}</td>
       <td class="cell-sayang" title="${c.toSayang ? "Counted in Total Transfer — Sayang" : "Not counted in Total Transfer — Sayang"}">${c.toSayang ? '<span class="sayang-yes">Yes</span>' : '<span class="sayang-no">No</span>'}</td>
       <td><div class="row-actions">
-        <button type="button" class="small-btn" data-action="edit" title="Edit" aria-label="Edit ${esc(c.name)}">Edit</button>
+        <button type="button" class="icon-btn edit" data-action="edit" title="Edit" aria-label="Edit ${esc(c.name)}">${ICON_EDIT}</button>
         <button type="button" class="icon-btn del" data-action="delete" title="Delete" aria-label="Delete ${esc(c.name)}">${ICON_DELETE}</button>
       </div></td>
     </tr>`;
@@ -559,6 +578,7 @@ els.debtForm.addEventListener("submit", (e) => {
     due: $("dbDue").value || "",
     lender: $("dbLender").value.trim() || "Other",
     note: $("dbNote").value.trim(),
+    createdMonth: els.month.value || currentMonthKey(),
   };
   if (editingDebtId) {
     const db = state.debts.find((x) => x.id === editingDebtId);
@@ -632,9 +652,9 @@ $("exportBtn").addEventListener("click", () => {
     ["TOTAL EXPENSES", "", "", t.expenseTotal.toFixed(2), "", ""].join(","),
     "",
     "DEBTS (not deducted from salary)",
-    "Debt,Lender,Amount (RM),Due Date,Note",
-    ...state.debts.map((d) => [escCsv(d.title), escCsv(d.lender), num(d.amount).toFixed(2), d.due || "", escCsv(d.note)].join(",")),
-    ["TOTAL DEBT", "", state.debts.reduce((a, d) => a + num(d.amount), 0).toFixed(2), "", ""].join(","),
+    "Debt,Lender,Amount (RM),Due Date,Month Added,Note",
+    ...state.debts.map((d) => [escCsv(d.title), escCsv(d.lender), num(d.amount).toFixed(2), d.due || "", d.createdMonth || "", escCsv(d.note)].join(",")),
+    ["TOTAL DEBT", "", state.debts.reduce((a, d) => a + num(d.amount), 0).toFixed(2), "", "", ""].join(","),
     "",
     `Carry Forward (from previous months),${t.carryForward.toFixed(2)}`,
     `BALANCE (Carry Forward + Salary - Paid Commitments - Expenses),${t.balance.toFixed(2)}`,
