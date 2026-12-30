@@ -21,6 +21,9 @@
         <input type="month" id="monthPicker">
       </label>
       <div class="btn-row">
+        <button class="btn btn-ghost" id="exportDataBtn" type="button" title="Download all your data as a file you can import on another device">↓ Export Data</button>
+        <button class="btn btn-ghost" id="importDataBtn" type="button" title="Load data previously exported on another device">↑ Import Data</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
         <button class="btn btn-ghost" id="exportBtn" type="button">↓ Export CSV</button>
         <button class="btn btn-ghost danger-ghost" id="resetBtn" type="button">Reset data</button>
       </div>
@@ -65,7 +68,7 @@
       <div class="alloc-seg left" id="allocLeft" style="width:100%"></div>
     </div>
     <div class="alloc-legend">
-      <span><i class="dot commit"></i> Commitments <b id="allocCommitPct">0%</b></span>
+      <span><i class="dot commit"></i> Paid commitments <b id="allocCommitPct">0%</b></span>
       <span><i class="dot expense"></i> Expenses <b id="allocExpensePct">0%</b></span>
       <span><i class="dot left"></i> Left in hand <b id="allocLeftPct">100%</b></span>
     </div>
@@ -298,7 +301,7 @@
     </div>
   </section>
 
-  <p class="footer-note">Salary &amp; commitments repeat every month. Expenses are tracked per month — use the month picker at the top to review past months. Debts are a running list that only sums up on their card. Your data auto-saves in this browser (localStorage), no account needed. <span id="saveStatus" role="status"></span></p>
+  <p class="footer-note">Salary &amp; commitments repeat every month. Expenses are tracked per month — use the month picker at the top to review past months, and any leftover balance is brought forward to the next month. Debts are a running list that only sums up on their card. Your data auto-saves in this browser (localStorage), no account needed — use <b>Export Data / Import Data</b> at the top to carry the same data to another device. <span id="saveStatus" role="status"></span></p>
 
 </main>
 
