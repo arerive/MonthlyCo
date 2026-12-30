@@ -1,0 +1,161 @@
+:root{
+  --bg:#0a0a0a; --panel:#141414; --panel2:#1b1b1b; --line:#2a2a2a; --line2:#333;
+  --text:#f5f5f0; --muted:#a3a3a3; --gold:#f5c518; --gold-dark:#8a6d00; --gold-row:#a67c00;
+  --green:#22c55e; --red:#ef4444; --grab:#00b14f; --maybank:#ffce00;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1000px 500px at 50% -10%,#2a2200 0%,var(--bg) 55%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Header */
+.topbar{border-bottom:1px solid var(--line);background:rgba(10,10,10,.85);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}
+.topbar-inner{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:18px 16px 14px;flex-wrap:wrap}
+.eyebrow{margin:0;text-transform:uppercase;letter-spacing:.22em;font-size:11px;color:var(--gold);font-weight:700}
+h1{margin:2px 0 0;font-size:clamp(22px,4vw,34px);font-style:italic;letter-spacing:.02em}
+.sub{margin:4px 0 0;color:var(--muted);font-size:13.5px}
+.topbar-actions{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.month-label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:600}
+input[type="month"],input[type="date"]{color-scheme:dark}
+
+/* Buttons & fields */
+.btn{border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:9px 14px;border-radius:10px;font-weight:700;font-size:13.5px;cursor:pointer}
+.btn:hover{border-color:#555}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:#111}
+.btn-gold:hover{background:#ffd83d}
+.btn-ghost{background:transparent}
+.danger-ghost:hover{border-color:var(--red);color:#fca5a5}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+*:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+input,select{width:100%;background:#0d0d0d;border:1px solid var(--line2);color:var(--text);border-radius:9px;padding:9px 10px;font-size:14.5px;font-family:inherit}
+input::placeholder{color:#666}
+input[type="month"]{width:auto}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em}
+.field>span em{text-transform:none;font-weight:400}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field-note{margin:0;font-size:12.5px;color:var(--muted)}
+.hint{font-size:13px;color:var(--muted);margin:12px 0 0}
+.hint b{color:var(--gold)}
+
+/* KPI cards */
+main.wrap{padding-top:20px;padding-bottom:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:3px}
+.kpi-label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.kpi-label em{text-transform:none;font-weight:400}
+.kpi-value{font-size:clamp(20px,2.6vw,27px);font-weight:850;letter-spacing:-.01em}
+.kpi-note{font-size:12.5px;color:var(--muted)}
+.kpi-balance{border-color:#3f3410;background:linear-gradient(160deg,#1d1802,var(--panel))}
+.kpi-balance.positive .kpi-value{color:var(--green)}
+.kpi-balance.negative .kpi-value{color:var(--red)}
+.kpi-balance.negative{border-color:#4a1616}
+
+/* Allocation bar */
+.allocation{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px}
+.alloc-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:700;margin-bottom:9px}
+.alloc-head span:last-child{color:var(--muted);font-weight:400}
+.alloc-bar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:#262626}
+.alloc-seg{height:100%;transition:width .35s ease}
+.alloc-seg.commit{background:var(--gold)}
+.alloc-seg.expense{background:#f97316}
+.alloc-seg.left{background:#3f6212;background:#2f9e44}
+.alloc-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:9px;font-size:12.5px;color:var(--muted)}
+.alloc-legend b{color:var(--text)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.dot.commit{background:var(--gold)} .dot.expense{background:#f97316} .dot.left{background:#2f9e44}
+
+/* Panels */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.panel h2{margin:0;font-size:20px}
+.panel-head p{margin:3px 0 0;color:var(--muted);font-size:13.5px;max-width:560px}
+.salary-total{text-align:right;background:#0d0d0d;border:1px solid var(--line2);border-radius:12px;padding:9px 14px;min-width:170px}
+.salary-total span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.salary-total strong{font-size:20px;color:var(--gold)}
+.badge{font-size:11px;background:var(--gold);color:#111;border-radius:99px;padding:2px 9px;vertical-align:middle;text-transform:uppercase;letter-spacing:.04em}
+
+/* Salary */
+.salary-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.salary-card{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--radius);padding:16px}
+.bank-logo svg{width:100%;max-width:260px;height:auto;display:block;margin-bottom:14px}
+.maybank-card .field input{border-color:#6b5600}
+.grab-card .field input{border-color:#0b5c2e}
+
+/* Chips */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:#0d0d0d;border:1px solid var(--line2);border-radius:99px;padding:5px 12px;font-size:12.5px;color:var(--muted)}
+.chip b{color:var(--text)}
+.chip.gold b{color:var(--gold)} .chip.green b{color:var(--green)} .chip.orange b{color:#fb923c}
+
+/* Table */
+.table-scroll{overflow-x:auto;border:1px solid var(--line2);border-radius:12px}
+table.data-table{border-collapse:collapse;width:100%;min-width:680px;font-size:14.5px}
+.data-table th{background:#3a3a3a;color:#fff;text-align:left;padding:10px 12px;font-size:13px;border-bottom:1px solid #555}
+.data-table td{padding:7px 10px;border-bottom:1px solid #232323;background:#000;vertical-align:middle}
+.data-table tbody tr:nth-child(even) td{background:#0d0d0d}
+.data-table tbody tr.is-paid td{opacity:.55}
+.data-table tbody tr.is-paid .cell-name input{text-decoration:line-through}
+.col-no{width:44px;text-align:center!important}
+.data-table .cell-no{text-align:center;color:var(--muted);font-weight:600}
+.col-paid{width:64px;text-align:center!important}
+.col-actions{width:44px}
+.cell-name input,.cell-duration input{background:transparent;border-color:transparent;font-weight:600;text-align:center}
+.cell-duration input{font-weight:400}
+.cell-name input:hover,.cell-duration input:hover,.cell-amount input:hover{border-color:var(--line2)}
+.cell-name input:focus,.cell-duration input:focus,.cell-amount input:focus{background:#111;border-color:var(--gold)}
+.cell-amount{width:150px}
+.cell-amount input{text-align:right;background:transparent;border-color:transparent;font-variant-numeric:tabular-nums}
+.cell-remark{width:130px}
+.cell-remark select{padding:7px 8px;font-size:13.5px}
+.tag-fixed{border-color:#6b5600!important;color:var(--gold)!important}
+.tag-unfixed{border-color:#7c2d12!important;color:#fb923c!important}
+input[type="checkbox"].paid-check{width:19px;height:19px;accent-color:var(--green);cursor:pointer;padding:0}
+.cell-paid{text-align:center}
+.row-delete{background:none;border:1px solid transparent;color:#888;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px}
+.row-delete:hover{color:#fca5a5;border-color:#7f1d1d;background:#1a0505}
+.data-table tfoot td{background:var(--gold-row);color:#111;font-weight:850;border-bottom:none;padding:11px 12px}
+.data-table tfoot .tfoot-note{font-weight:500;font-size:12px}
+#tfootTotal{font-variant-numeric:tabular-nums;font-size:16px}
+#tfootSplit{font-size:12.5px;font-weight:600}
+.data-table tfoot tr.tfoot-transfer td{background:#8a6d00;color:#111}
+#transferSayang{background:rgba(0,0,0,.18);border-color:rgba(0,0,0,.35);color:#111;font-weight:800;text-align:right;max-width:170px}
+#transferSayang::placeholder{color:#555}
+.tfoot-note-cell{font-weight:500!important;font-size:12.5px}
+
+/* Expenses */
+.expense-grid{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+.expense-form{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--radius);padding:16px}
+.expense-form h3,.expense-list-wrap h3{margin:0 0 14px;font-size:16px}
+.expense-list-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.expense-list-head .chips{margin:0 0 10px}
+.expense-item{display:flex;justify-content:space-between;gap:12px;background:#0d0d0d;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:9px}
+.expense-item-main{min-width:0}
+.expense-item-title{font-weight:750;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.expense-cat{font-size:11px;font-weight:700;background:#262626;border:1px solid var(--line2);color:var(--muted);border-radius:99px;padding:1px 8px}
+.expense-meta{font-size:12.5px;color:var(--muted);margin-top:2px;word-break:break-word}
+.expense-amount{text-align:right;flex-shrink:0}
+.expense-amount strong{color:#fb923c;font-variant-numeric:tabular-nums}
+.expense-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:5px}
+.small-btn{background:none;border:1px solid var(--line2);color:var(--muted);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.small-btn:hover{color:var(--text);border-color:#555}
+.small-btn.del:hover{color:#fca5a5;border-color:#7f1d1d}
+.empty-state{border:1.5px dashed var(--line2);border-radius:12px;padding:26px 16px;text-align:center;color:var(--muted);font-size:14px;margin:0}
+.footer-note{color:#777;font-size:12.5px;text-align:center;padding:4px 8px 26px}
+#saveStatus{color:var(--green);font-weight:700}
+
+@media (max-width:860px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .salary-grid,.expense-grid{grid-template-columns:1fr}
+  .topbar-inner{align-items:flex-start}
+  .topbar-actions{align-items:flex-start}
+  .salary-total{text-align:left}
+}
+@media (max-width:480px){
+  .kpis{grid-template-columns:1fr}
+  .field-row{grid-template-columns:1fr}
+  .panel{padding:15px}
+}
