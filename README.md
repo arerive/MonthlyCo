@@ -22,19 +22,23 @@ browser's `localStorage`.
   per month and deducts from Balance Left as soon as it is ticked. The Sayang
   column shows **Yes/No**; rows ticked **Sayang** (in Edit mode) auto-sum into
   *Total Transfer — Sayang* — that total itself is calculated, not editable (not
-  double-counted above). By default
+  double-counted above). Adding an **end date** under Duration (in Edit mode)
+  makes that column auto-count down — e.g. “2Y 3M left”, “Ends today”,
+  “Overdue 5D” — instead of the typed duration. By default
   Sayang + Rumah + Motor + Pengasuh + Hanna Insurance = RM 1,580,
   matching the original sheet.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,
-  paid-from Maybank/Grab/Touch ’n Go/Cash/Card, note). Edit or delete entries;
-  totals and per-source breakdowns update instantly.
+  paid-from Maybank/Grab/Touch ’n Go/Cash/Card, note). Entries are edited with
+  the slash-slanted pencil icon or deleted; totals and per-source breakdowns
+  update instantly.
 - **Debt** — a separate card for what you owe (title, amount owed, optional due
   date, manually-typed lender/bank, note) with the same add/edit/delete flow as
   expenses. It only sums up on its own card — debts never deduct from salary or
-  balance. Each available debt has a **✓ Paid** button: when it is paid in full,
-  click it and the debt is deleted and its amount deducted from Balance Left
-  (recorded as a settlement expense in the viewed month, so carry-forward stays
-  correct).
+  balance. Each available debt has a **Paid** button (no popup, no tick mark):
+  when it is paid in full, click it and the debt is instantly deleted and its
+  amount deducted from Balance Left (recorded as a settlement expense in the
+  viewed month, so carry-forward stays correct). Debts are edited with the
+  slash-slanted pencil icon.
 - **Balance Left KPI + salary allocation bar** — always shows
   `Brought forward + Salary − Paid commitments − Expenses`, turning red if you overspend.
 - **Month picker** — commitments & salary repeat every month; expenses and Paid

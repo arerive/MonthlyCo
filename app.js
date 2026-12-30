@@ -37,7 +37,7 @@ function seedState() {
   ];
   return {
     salary: { maybank: "", grab: "" },
-    commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, paidMonths: {}, toSayang: SAYANG_SEED.has(name) })),
+    commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, endDate: "", paidMonths: {}, toSayang: SAYANG_SEED.has(name) })),
     expenses: [],
     debts: [],
   };
@@ -67,7 +67,7 @@ function sanitizeState(parsed) {
     if (c.paid === true && !Object.keys(pm).length) pm[currentMonthKey()] = true;
     return pm;
   };
-  return {
+  const clean = {
     salary: { maybank: "", grab: "", ...(parsed.salary || {}) },
     commitments: parsed.commitments.filter((c) => c && typeof c === "object").map((c) => ({
       id: String(c.id || uid()),
@@ -75,6 +75,7 @@ function sanitizeState(parsed) {
       amount: (c.amount === "" || c.amount == null) ? "" : num(c.amount),
       remark: c.remark === "Unfixed" ? "Unfixed" : "Fixed",
       duration: String(c.duration ?? ""),
+      endDate: /^\d{4}-\d{2}-\d{2}$/.test(String(c.endDate || "")) ? String(c.endDate) : "",
       paidMonths: cleanPaidMonths(c),
       toSayang: typeof c.toSayang === "boolean" ? c.toSayang : SAYANG_SEED.has(String(c.name ?? "")),
     })),
@@ -92,6 +93,12 @@ function sanitizeState(parsed) {
         due: String(x.due ?? ""), lender: String(x.lender || "Other"), note: String(x.note ?? ""),
       })),
   };
+  // Recovery for older saves that lost their Sayang ticks: if nothing is ticked,
+  // re-tick the original sheet rows that make up Total Transfer — Sayang.
+  if (!clean.commitments.some((c) => c.toSayang)) {
+    clean.commitments.forEach((c) => { if (SAYANG_SEED.has(c.name)) c.toSayang = true; });
+  }
+  return clean;
 }
 
 function loadState() {
@@ -124,6 +131,41 @@ function save() {
 /* ---------- derived totals ---------- */
 function paidForMonth(c, ym) {
   return !!(ym && c.paidMonths && c.paidMonths[ym]);
+}
+
+function parseLocalDate(iso) {
+  const [y, m, dd] = String(iso || "").split("-").map(Number);
+  if (!y || !m || !dd) return null;
+  const d = new Date(y, m - 1, dd);
+  return isNaN(d) ? null : d;
+}
+function addMonthsToDate(date, months) {
+  const y = date.getFullYear(), m = date.getMonth() + months;
+  const day = Math.min(date.getDate(), new Date(y, m + 1, 0).getDate());
+  return new Date(y, m, day);
+}
+/* Auto-countdown for a commitment end date, e.g. "2Y 3M left", "Ends today", "Overdue 5D". */
+function countdownText(iso) {
+  const end = parseLocalDate(iso);
+  if (!end) return "";
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (end.getTime() === today.getTime()) return "Ends today";
+  const overdue = end < today;
+  const from = overdue ? end : today;
+  const to = overdue ? today : end;
+  let months = 0;
+  while (months < 1200 && addMonthsToDate(from, months + 1) <= to) months++;
+  const days = Math.round((to - addMonthsToDate(from, months)) / 86400000);
+  const y = Math.floor(months / 12), mo = months % 12;
+  const parts = [];
+  if (y) parts.push(`${y}Y`);
+  if (mo) parts.push(`${mo}M`);
+  if (days || !parts.length) parts.push(`${days}D`);
+  return `${parts.join(" ")}${overdue ? " overdue" : " left"}`;
+}
+function displayDuration(c) {
+  return c.endDate ? countdownText(c.endDate) : (c.duration || "—");
 }
 function setPaidForMonth(c, ym, checked) {
   if (!c.paidMonths || typeof c.paidMonths !== "object") c.paidMonths = {};
@@ -216,7 +258,7 @@ function renderCommitments() {
           <option ${c.remark === "Unfixed" ? "selected" : ""}>Unfixed</option>
         </select>
       </td>
-      <td class="cell-duration"><input type="text" data-field="duration" value="${esc(c.duration)}" aria-label="Duration" placeholder="Lifetime, 2 Years…"></td>
+      <td class="cell-duration"><input type="text" data-field="duration" value="${esc(c.duration)}" aria-label="Duration" placeholder="Lifetime, 2 Years…"><input type="date" class="duration-date" data-field="endDate" value="${esc(c.endDate || "")}" aria-label="End date for auto countdown" title="End date — Duration will auto-count down to this date"></td>
       <td class="cell-paid">${paidCell}</td>
       <td class="cell-sayang"><label class="sayang-toggle" title="Tick to include this row in Total Transfer — Sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"> Sayang</label></td>
       <td><div class="row-actions">
@@ -231,7 +273,7 @@ function renderCommitments() {
       <td class="cell-name">${esc(c.name) || "—"}</td>
       <td class="cell-amount">${c.amount === "" || c.amount == null ? "—" : fmt(num(c.amount))}</td>
       <td class="cell-remark"><span class="remark-pill ${c.remark === "Fixed" ? "fixed" : "unfixed"}">${esc(c.remark)}</span></td>
-      <td class="cell-duration">${esc(c.duration) || "—"}</td>
+      <td class="cell-duration" ${c.endDate ? `title="Ends ${esc(c.endDate)}"` : ""}>${esc(displayDuration(c))}</td>
       <td class="cell-paid">${paidCell}</td>
       <td class="cell-sayang" title="${c.toSayang ? "Counted in Total Transfer — Sayang" : "Not counted in Total Transfer — Sayang"}">${c.toSayang ? '<span class="sayang-yes">Yes</span>' : '<span class="sayang-no">No</span>'}</td>
       <td><div class="row-actions">
@@ -260,7 +302,7 @@ function renderExpenses(list) {
       <div class="expense-amount">
         <strong>− ${fmt(num(e.amount))}</strong>
         <div class="expense-actions">
-          <button type="button" class="small-btn" data-action="edit">Edit</button>
+          <button type="button" class="small-btn icon-only" data-action="edit" title="Edit" aria-label="Edit ${esc(e.title)}">${ICON_EDIT}</button>
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
       </div>
@@ -282,8 +324,8 @@ function renderDebts() {
       <div class="expense-amount debt-amount">
         <strong>${fmt(num(d.amount))}</strong>
         <div class="expense-actions">
-          <button type="button" class="small-btn settle-btn" data-action="settle" title="Paid in full? Click to delete this debt and deduct its amount from Balance Left">✓ Paid</button>
-          <button type="button" class="small-btn" data-action="edit">Edit</button>
+          <button type="button" class="small-btn settle-btn" data-action="settle" title="Paid in full? Click to delete this debt and deduct its amount from Balance Left">Paid</button>
+          <button type="button" class="small-btn icon-only" data-action="edit" title="Edit" aria-label="Edit ${esc(d.title)}">${ICON_EDIT}</button>
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
       </div>
@@ -406,6 +448,7 @@ els.commitBody.addEventListener("click", (e) => {
     item.amount = tr.querySelector('[data-field="amount"]').value;
     item.remark = tr.querySelector('[data-field="remark"]').value;
     item.duration = tr.querySelector('[data-field="duration"]').value.trim();
+    item.endDate = tr.querySelector('[data-field="endDate"]').value || "";
     setPaidForMonth(item, els.month.value || currentMonthKey(), tr.querySelector('[data-field="paid"]').checked);
     item.toSayang = tr.querySelector('[data-field="toSayang"]').checked;
     editingCommitmentId = null;
@@ -428,7 +471,7 @@ els.commitBody.addEventListener("keydown", (e) => {
 });
 
 $("addCommitmentBtn").addEventListener("click", () => {
-  const item = { id: uid(), name: "", amount: "", remark: "Fixed", duration: "Lifetime", paidMonths: {}, toSayang: false };
+  const item = { id: uid(), name: "", amount: "", remark: "Fixed", duration: "Lifetime", endDate: "", paidMonths: {}, toSayang: false };
   state.commitments.push(item);
   editingCommitmentId = item.id;
   save(); renderCommitments(); renderSummary();
@@ -536,7 +579,6 @@ els.debtList.addEventListener("click", (e) => {
   if (btn.dataset.action === "settle") {
     const amt = num(db.amount);
     const ym = els.month.value || currentMonthKey();
-    if (!confirm(`Mark debt “${db.title}” as paid (${fmt(amt)})?\n\nThis will delete the debt and deduct ${fmt(amt)} from your Balance Left for ${monthName(ym)}.`)) return;
     const [yy, mm] = ym.split("-").map(Number);
     const day = Math.min(new Date().getDate(), new Date(Date.UTC(yy, mm, 0)).getUTCDate());
     const date = `${ym}-${String(day).padStart(2, "0")}`;
@@ -580,10 +622,10 @@ $("exportBtn").addEventListener("click", () => {
     `Salary - Grab,${num(state.salary.grab).toFixed(2)}`,
     `Total Salary,${t.salaryTotal.toFixed(2)}`,
     "",
-    "No.,Purpose,Amount (RM),Remark,Duration,Paid,To Sayang",
-    ...state.commitments.map((c, i) => [i + 1, escCsv(c.name), num(c.amount).toFixed(2), c.remark, escCsv(c.duration), paidForMonth(c, t.ym) ? "Yes" : "No", c.toSayang ? "Yes" : "No"].join(",")),
-    ["TOTAL", "", t.commitmentTotal.toFixed(2), "", "", "", ""].join(","),
-    ["Total Transfer - Sayang (auto-sum of To Sayang rows)", "", t.sayangTotal.toFixed(2), "", "", "", escCsv(t.sayangItems.map((c) => c.name).join(" + "))].join(","),
+    "No.,Purpose,Amount (RM),Remark,Duration,End Date,Paid,To Sayang",
+    ...state.commitments.map((c, i) => [i + 1, escCsv(c.name), num(c.amount).toFixed(2), c.remark, escCsv(displayDuration(c)), c.endDate || "", paidForMonth(c, t.ym) ? "Yes" : "No", c.toSayang ? "Yes" : "No"].join(",")),
+    ["TOTAL", "", t.commitmentTotal.toFixed(2), "", "", "", "", ""].join(","),
+    ["Total Transfer - Sayang (auto-sum of To Sayang rows)", "", t.sayangTotal.toFixed(2), "", "", "", "", escCsv(t.sayangItems.map((c) => c.name).join(" + "))].join(","),
     "",
     `EXPENSES (${monthName(els.month.value)})`,
     "Date,Purpose,Category,Amount (RM),Paid From,Note",
