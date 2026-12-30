@@ -230,13 +230,12 @@ function expensesForMonth(month) {
   return state.expenses.filter((e) => String(e.date || "").startsWith(month));
 }
 
-/* Solid-filled SVG icons for the commitment row actions (pencil slanted like a forward slash). */
-const ICON_EDIT = `<svg class="pencil-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.92 9.83l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>`;
+/* Solid-filled SVG trash icon for the commitment row delete action. */
 const ICON_DELETE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg>`;
 
 /* ---------- render: commitments table ----------
    Rows are read-only text by default (no direct inline editing).
-   Clicking the pencil icon turns that one row into inputs with Save / Cancel. */
+   Clicking Edit turns that one row into inputs with Save / Cancel. */
 function renderCommitments() {
   if (!state.commitments.length) {
     els.commitBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:22px">No commitments yet — click “+ Add Commitment”.</td></tr>`;
@@ -277,7 +276,7 @@ function renderCommitments() {
       <td class="cell-paid">${paidCell}</td>
       <td class="cell-sayang" title="${c.toSayang ? "Counted in Total Transfer — Sayang" : "Not counted in Total Transfer — Sayang"}">${c.toSayang ? '<span class="sayang-yes">Yes</span>' : '<span class="sayang-no">No</span>'}</td>
       <td><div class="row-actions">
-        <button type="button" class="icon-btn edit" data-action="edit" title="Edit" aria-label="Edit ${esc(c.name)}">${ICON_EDIT}</button>
+        <button type="button" class="small-btn" data-action="edit" title="Edit" aria-label="Edit ${esc(c.name)}">Edit</button>
         <button type="button" class="icon-btn del" data-action="delete" title="Delete" aria-label="Delete ${esc(c.name)}">${ICON_DELETE}</button>
       </div></td>
     </tr>`;
@@ -302,7 +301,7 @@ function renderExpenses(list) {
       <div class="expense-amount">
         <strong>− ${fmt(num(e.amount))}</strong>
         <div class="expense-actions">
-          <button type="button" class="small-btn icon-only" data-action="edit" title="Edit" aria-label="Edit ${esc(e.title)}">${ICON_EDIT}</button>
+          <button type="button" class="small-btn" data-action="edit" title="Edit" aria-label="Edit ${esc(e.title)}">Edit</button>
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
       </div>
@@ -325,7 +324,7 @@ function renderDebts() {
         <strong>${fmt(num(d.amount))}</strong>
         <div class="expense-actions">
           <button type="button" class="small-btn settle-btn" data-action="settle" title="Paid in full? Click to delete this debt and deduct its amount from Balance Left">Paid</button>
-          <button type="button" class="small-btn icon-only" data-action="edit" title="Edit" aria-label="Edit ${esc(d.title)}">${ICON_EDIT}</button>
+          <button type="button" class="small-btn" data-action="edit" title="Edit" aria-label="Edit ${esc(d.title)}">Edit</button>
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
       </div>
@@ -533,7 +532,7 @@ els.expenseList.addEventListener("click", (e) => {
     $("expCategory").value = ex.category || "Other";
     $("expSource").value = ex.source || "Maybank";
     $("expNote").value = ex.note || "";
-    $("expenseFormTitle").innerHTML = '<span class="title-pencil">✏️</span> Edit purchase';
+    $("expenseFormTitle").textContent = "✏️ Edit purchase";
     $("expSubmitBtn").textContent = "Save changes";
     $("expCancelEdit").hidden = false;
     if (els.form.scrollIntoView) els.form.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -601,7 +600,7 @@ els.debtList.addEventListener("click", (e) => {
     $("dbDue").value = db.due || "";
     $("dbLender").value = db.lender || "Other";
     $("dbNote").value = db.note || "";
-    $("debtFormTitle").innerHTML = '<span class="title-pencil">✏️</span> Edit debt';
+    $("debtFormTitle").textContent = "✏️ Edit debt";
     $("dbSubmitBtn").textContent = "Save changes";
     $("dbCancelEdit").hidden = false;
     if (els.debtForm.scrollIntoView) els.debtForm.scrollIntoView({ behavior: "smooth", block: "center" });

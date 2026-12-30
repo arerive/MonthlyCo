@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank & Grab, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -118,7 +118,7 @@
     <div class="panel-head">
       <div>
         <h2 id="commitTitle">Monthly Commitments</h2>
-        <p>Click the pencil icon on a row to change its purpose, amount, Fixed/Unfixed or duration, then press Save. Add an end date under Duration and it auto-counts down. Totals update automatically.</p>
+        <p>Click Edit on a row to change its purpose, amount, Fixed/Unfixed or duration, then press Save. Add an end date under Duration and it auto-counts down. Totals update automatically.</p>
       </div>
       <button class="btn btn-gold" id="addCommitmentBtn" type="button">+ Add Commitment</button>
     </div>
@@ -235,7 +235,7 @@
   <section class="panel" aria-labelledby="debtTitle">
     <div class="panel-head">
       <div>
-        <h2 id="debtTitle">Debt</h2>
+        <h2 id="debtTitle">My Debt</h2>
         <p>What you owe. This card only sums your debts up — it does <b>not</b> deduct from your salary or balance.</p>
       </div>
       <div class="salary-total">
@@ -276,7 +276,7 @@
       </form>
 
       <div class="expense-list-wrap">
-        <h3 id="debtListTitle">My debts</h3>
+        <h3 id="debtListTitle">My Debt</h3>
         <div id="debtList" class="expense-list"></div>
         <p class="empty-state" id="debtEmpty">
           🌱 No debts recorded yet.<br>
@@ -290,6 +290,6 @@
 
 </main>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
