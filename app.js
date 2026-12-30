@@ -123,7 +123,7 @@ function renderCommitments() {
       </td>
       <td class="cell-duration"><input type="text" data-field="duration" value="${esc(c.duration)}" aria-label="Duration" placeholder="Lifetime, 2 Years…"></td>
       <td class="cell-paid">${paidCell}</td>
-      <td class="cell-sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"></td>
+      <td class="cell-sayang"><label class="sayang-toggle" title="Tick to include this row in Total Transfer — Sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"> Sayang</label></td>
       <td><div class="row-actions">
         <button type="button" class="small-btn save-btn" data-action="save">Save</button>
         <button type="button" class="small-btn" data-action="cancel">Cancel</button>
@@ -140,8 +140,8 @@ function renderCommitments() {
       <td class="cell-paid">${paidCell}</td>
       <td class="cell-sayang" title="${c.toSayang ? "Counted in Total Transfer — Sayang" : "Not counted in Total Transfer — Sayang"}">${c.toSayang ? "♥" : "—"}</td>
       <td><div class="row-actions">
-        <button type="button" class="small-btn" data-action="edit">Edit</button>
-        <button type="button" class="small-btn del" data-action="delete">Delete</button>
+        <button type="button" class="icon-btn" data-action="edit" title="Edit" aria-label="Edit ${esc(c.name)}">✏️</button>
+        <button type="button" class="icon-btn del" data-action="delete" title="Delete" aria-label="Delete ${esc(c.name)}">🗑️</button>
       </div></td>
     </tr>`;
   }).join("");

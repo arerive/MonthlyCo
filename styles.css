@@ -104,8 +104,12 @@ table.data-table{border-collapse:collapse;width:100%;min-width:840px;font-size:1
 .data-table .cell-no{text-align:center;color:var(--muted);font-weight:600}
 .col-no{width:44px}
 .col-paid{width:64px}
-.col-sayang{width:92px}
-.col-actions{min-width:158px}
+.col-sayang{width:132px}
+.col-actions{min-width:112px}
+.icon-btn{background:none;border:1px solid var(--line2);color:var(--text);border-radius:9px;width:37px;height:37px;font-size:16px;line-height:1;cursor:pointer;padding:0}
+.icon-btn:hover{border-color:#666;background:#1c1c1c}
+.icon-btn.del:hover{border-color:#7f1d1d;background:#1a0505}
+.sayang-toggle{display:inline-flex;align-items:center;gap:6px;justify-content:center;font-size:13px;font-weight:700;color:#fb7185;cursor:pointer;white-space:nowrap}
 .cell-name{font-weight:600}
 .cell-amount{font-variant-numeric:tabular-nums}
 .cell-sayang{color:#fb7185;font-size:16px}
