@@ -33,6 +33,10 @@ browser's `localStorage`.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,
   paid-from Maybank/Grab/Touch ’n Go/Cash/Card, note). Entries are edited with
   the **Edit** button or deleted; totals and per-source breakdowns update instantly.
+- **My Claim** — a card before My Debt for claims (title, amount, date, category,
+  paid-from, note) with the same add/edit/delete flow as expenses. It only sums
+  up in the gold **Total - Credit Card** row below its list — claims never change
+  salary or balance.
 - **My Debt** — a separate card for what you owe (title, amount owed, optional due
   date, manually-typed lender/bank, note) with the same add/edit/delete flow as
   expenses. It only sums up on its own card — debts never deduct from salary or

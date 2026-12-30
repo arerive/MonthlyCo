@@ -40,6 +40,7 @@ function seedState() {
     salary: { maybank: "", grab: "" },
     commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, endDate: "", paidMonths: {}, toSayang: SAYANG_SEED.has(name) })),
     expenses: [],
+    claims: [],
     debts: [],
   };
 }
@@ -102,6 +103,13 @@ function sanitizeState(parsed) {
         date: String(e.date ?? ""), category: String(e.category || "Other"),
         source: String(e.source || "Maybank"), note: String(e.note ?? ""),
       })),
+    claims: (Array.isArray(parsed.claims) ? parsed.claims : [])
+      .filter((e) => e && typeof e === "object")
+      .map((e) => ({
+        id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
+        date: String(e.date ?? ""), category: String(e.category || "Other"),
+        source: String(e.source || "Card"), note: String(e.note ?? ""),
+      })),
     debts: (Array.isArray(parsed.debts) ? parsed.debts : [])
       .filter((x) => x && typeof x === "object")
       .map((x) => ({
@@ -138,6 +146,7 @@ let state = loadState();
 let editingExpenseId = null;
 let editingCommitmentId = null;
 let editingDebtId = null;
+let editingClaimId = null;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -145,6 +154,7 @@ const els = {
   commitBody: $("commitBody"), expenseList: $("expenseList"), expenseEmpty: $("expenseEmpty"),
   form: $("expenseForm"), expDate: $("expDate"),
   debtForm: $("debtForm"), debtList: $("debtList"), debtEmpty: $("debtEmpty"),
+  claimForm: $("claimForm"), claimList: $("claimList"), claimEmpty: $("claimEmpty"), clDate: $("clDate"),
 };
 
 function save() {
@@ -338,6 +348,28 @@ function renderExpenses(list) {
       </div>
     </div>`).join("");
   els.expenseEmpty.style.display = sorted.length ? "none" : "";
+}
+
+/* ---------- render: claims (sums up in the Total - Credit Card row below the list only — never touches salary/balance) ---------- */
+function renderClaims() {
+  const sorted = [...state.claims].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const total = state.claims.reduce((a, c) => a + num(c.amount), 0);
+  $("claimTotalRow").textContent = fmt(total);
+  els.claimList.innerHTML = sorted.map((e) => `
+    <div class="expense-item" data-id="${e.id}">
+      <div class="expense-item-main">
+        <div class="expense-item-title">${esc(e.title)} <span class="expense-cat">${esc(e.category || "Other")}</span></div>
+        <div class="expense-meta">${esc(e.date)} · Paid from ${esc(e.source || "Card")}${e.note ? " · " + esc(e.note) : ""}</div>
+      </div>
+      <div class="expense-amount claim-amount">
+        <strong>+ ${fmt(num(e.amount))}</strong>
+        <div class="expense-actions">
+          <button type="button" class="small-btn" data-action="edit">Edit</button>
+          <button type="button" class="small-btn del" data-action="delete">Delete</button>
+        </div>
+      </div>
+    </div>`).join("");
+  els.claimEmpty.style.display = sorted.length ? "none" : "";
 }
 
 /* ---------- render: debts (sums up on its own card only — never touches salary/balance) ---------- */
@@ -640,6 +672,63 @@ els.debtList.addEventListener("click", (e) => {
   }
 });
 
+/* ---------- claims: add / edit / delete (like expenses; sums only in its own total row) ---------- */
+function resetClaimForm() {
+  editingClaimId = null;
+  els.claimForm.reset();
+  els.clDate.value = todayISO();
+  $("claimFormTitle").textContent = "+ Add a claim";
+  $("clSubmitBtn").textContent = "Add claim";
+  $("clCancelEdit").hidden = true;
+}
+
+els.claimForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const title = $("clTitle").value.trim();
+  const amount = num($("clAmount").value);
+  if (!title || amount <= 0) { alert("Please enter what you claimed for and an amount above RM 0."); return; }
+  const data = {
+    title, amount,
+    date: els.clDate.value || todayISO(),
+    category: $("clCategory").value,
+    source: $("clSource").value,
+    note: $("clNote").value.trim(),
+  };
+  if (editingClaimId) {
+    const cl = state.claims.find((x) => x.id === editingClaimId);
+    if (cl) Object.assign(cl, data);
+  } else {
+    state.claims.push({ id: uid(), ...data });
+  }
+  save(); resetClaimForm(); renderClaims();
+});
+
+$("clCancelEdit").addEventListener("click", resetClaimForm);
+
+els.claimList.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-action]"); if (!btn) return;
+  const wrap = btn.closest(".expense-item");
+  const cl = state.claims.find((x) => x.id === wrap.dataset.id); if (!cl) return;
+  if (btn.dataset.action === "delete") {
+    if (!confirm(`Delete claim “${cl.title}” (${fmt(num(cl.amount))})?`)) return;
+    state.claims = state.claims.filter((x) => x.id !== cl.id);
+    if (editingClaimId === cl.id) resetClaimForm();
+    save(); renderClaims();
+  } else if (btn.dataset.action === "edit") {
+    editingClaimId = cl.id;
+    $("clTitle").value = cl.title; $("clAmount").value = cl.amount;
+    els.clDate.value = cl.date || todayISO();
+    $("clCategory").value = cl.category || "Other";
+    $("clSource").value = cl.source || "Card";
+    $("clNote").value = cl.note || "";
+    $("claimFormTitle").textContent = "✏️ Edit claim";
+    $("clSubmitBtn").textContent = "Save changes";
+    $("clCancelEdit").hidden = false;
+    if (els.claimForm.scrollIntoView) els.claimForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    $("clTitle").focus();
+  }
+});
+
 /* ---------- month picker ---------- */
 els.month.addEventListener("change", () => { renderCommitments(); renderSummary(); });
 
@@ -665,6 +754,11 @@ $("exportBtn").addEventListener("click", () => {
       return [e.date, escCsv(e.title), escCsv(e.category), num(e.amount).toFixed(2), escCsv(isSettle ? (e.note || "") : e.source), escCsv(isSettle ? "" : e.note)].join(",");
     }),
     ["TOTAL EXPENSES", "", "", t.expenseTotal.toFixed(2), "", ""].join(","),
+    "",
+    "MY CLAIM",
+    "Date,Purpose,Category,Amount (RM),Paid From,Note",
+    ...state.claims.map((e) => [e.date, escCsv(e.title), escCsv(e.category), num(e.amount).toFixed(2), escCsv(e.source), escCsv(e.note)].join(",")),
+    ["TOTAL - CREDIT CARD", "", "", state.claims.reduce((a, c) => a + num(c.amount), 0).toFixed(2), "", ""].join(","),
     "",
     "DEBTS (not deducted from salary)",
     "Debt,Lender,Amount (RM),Due Date,Month Added,Note",
@@ -708,8 +802,10 @@ $("importFile").addEventListener("change", async (e) => {
     editingCommitmentId = null;
     editingExpenseId = null;
     editingDebtId = null;
+    editingClaimId = null;
     resetExpenseForm();
     resetDebtForm();
+    resetClaimForm();
     save();
     init(false);
     alert("Data imported successfully — the same data now shows on this device.");
@@ -723,8 +819,10 @@ $("resetBtn").addEventListener("click", () => {
   state = seedState();
   editingCommitmentId = null;
   editingDebtId = null;
+  editingClaimId = null;
   resetDebtForm();
   resetExpenseForm();
+  resetClaimForm();
   save(); init(false);
 });
 
@@ -742,7 +840,9 @@ function init(keepMonth = true) {
   els.salaryMaybank.value = state.salary.maybank ?? "";
   els.salaryGrab.value = state.salary.grab ?? "";
   els.expDate.value = todayISO();
+  els.clDate.value = todayISO();
   renderCommitments();
+  renderClaims();
   renderDebts();
   renderSummary();
 }
