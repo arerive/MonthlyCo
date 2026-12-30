@@ -37,9 +37,60 @@ function seedState() {
   ];
   return {
     salary: { maybank: "", grab: "" },
-    commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, paid: false, toSayang: SAYANG_SEED.has(name) })),
+    commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, paidMonths: {}, toSayang: SAYANG_SEED.has(name) })),
     expenses: [],
     debts: [],
+  };
+}
+
+function currentMonthKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+function addMonth(ym, delta = 1) {
+  const [y, m] = String(ym).split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+const MONTH_KEY_RE = /^\d{4}-\d{2}$/;
+
+/* Validate/normalize any saved or imported data into the current shape.
+   Older saves are migrated in place (Sayang ticks defaulted, old single
+   "paid" flag becomes a paid tick for the current month). Returns null if unusable. */
+function sanitizeState(parsed) {
+  if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.commitments)) return null;
+  const cleanPaidMonths = (c) => {
+    const pm = {};
+    if (c.paidMonths && typeof c.paidMonths === "object") {
+      Object.entries(c.paidMonths).forEach(([k, v]) => { if (MONTH_KEY_RE.test(k) && v) pm[k] = true; });
+    }
+    if (c.paid === true && !Object.keys(pm).length) pm[currentMonthKey()] = true;
+    return pm;
+  };
+  return {
+    salary: { maybank: "", grab: "", ...(parsed.salary || {}) },
+    commitments: parsed.commitments.filter((c) => c && typeof c === "object").map((c) => ({
+      id: String(c.id || uid()),
+      name: String(c.name ?? ""),
+      amount: (c.amount === "" || c.amount == null) ? "" : num(c.amount),
+      remark: c.remark === "Unfixed" ? "Unfixed" : "Fixed",
+      duration: String(c.duration ?? ""),
+      paidMonths: cleanPaidMonths(c),
+      toSayang: typeof c.toSayang === "boolean" ? c.toSayang : SAYANG_SEED.has(String(c.name ?? "")),
+    })),
+    expenses: (Array.isArray(parsed.expenses) ? parsed.expenses : [])
+      .filter((e) => e && typeof e === "object")
+      .map((e) => ({
+        id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
+        date: String(e.date ?? ""), category: String(e.category || "Other"),
+        source: String(e.source || "Maybank"), note: String(e.note ?? ""),
+      })),
+    debts: (Array.isArray(parsed.debts) ? parsed.debts : [])
+      .filter((x) => x && typeof x === "object")
+      .map((x) => ({
+        id: String(x.id || uid()), title: String(x.title ?? ""), amount: num(x.amount),
+        due: String(x.due ?? ""), lender: String(x.lender || "Other"), note: String(x.note ?? ""),
+      })),
   };
 }
 
@@ -47,15 +98,7 @@ function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return seedState();
-    const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.commitments)) return seedState();
-    parsed.salary = { maybank: "", grab: "", ...(parsed.salary || {}) };
-    parsed.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
-    parsed.debts = Array.isArray(parsed.debts) ? parsed.debts : [];
-    // Migrate older saved data: default the Sayang ticks, drop the old editable transfer total.
-    parsed.commitments.forEach((c) => { if (typeof c.toSayang !== "boolean") c.toSayang = SAYANG_SEED.has(c.name); });
-    delete parsed.transferSayang;
-    return parsed;
+    return sanitizeState(JSON.parse(raw)) || seedState();
   } catch { return seedState(); }
 }
 
@@ -79,22 +122,64 @@ function save() {
 }
 
 /* ---------- derived totals ---------- */
+function paidForMonth(c, ym) {
+  return !!(ym && c.paidMonths && c.paidMonths[ym]);
+}
+function setPaidForMonth(c, ym, checked) {
+  if (!c.paidMonths || typeof c.paidMonths !== "object") c.paidMonths = {};
+  if (checked && MONTH_KEY_RE.test(ym || "")) c.paidMonths[ym] = true;
+  else delete c.paidMonths[ym];
+}
+
+/* Leftover balance from months before targetYm, brought forward:
+   sum over each earlier month of (salary − paid commitments − expenses). */
+function computeCarryForward(targetYm) {
+  if (!MONTH_KEY_RE.test(targetYm || "")) return 0;
+  let start = targetYm;
+  state.expenses.forEach((e) => {
+    const k = String(e.date || "").slice(0, 7);
+    if (MONTH_KEY_RE.test(k) && k < start) start = k;
+  });
+  state.commitments.forEach((c) => Object.keys(c.paidMonths || {}).forEach((k) => {
+    if (MONTH_KEY_RE.test(k) && k < start) start = k;
+  }));
+  const salary = num(state.salary.maybank) + num(state.salary.grab);
+  let carry = 0;
+  let ym = start;
+  for (let i = 0; ym < targetYm && i < 240; i++) {
+    const paid = state.commitments.reduce((a, c) => a + (paidForMonth(c, ym) ? num(c.amount) : 0), 0);
+    const exp = state.expenses
+      .filter((e) => String(e.date || "").startsWith(ym))
+      .reduce((a, e) => a + num(e.amount), 0);
+    carry += salary - paid - exp;
+    ym = addMonth(ym, 1);
+  }
+  return carry;
+}
+
 function totals() {
+  const ym = els.month.value || currentMonthKey();
   const commitmentTotal = state.commitments.reduce((a, c) => a + num(c.amount), 0);
   const fixedTotal = state.commitments.filter((c) => c.remark === "Fixed").reduce((a, c) => a + num(c.amount), 0);
   const unfixedTotal = commitmentTotal - fixedTotal;
-  const paidTotal = state.commitments.filter((c) => c.paid).reduce((a, c) => a + num(c.amount), 0);
-  const paidCount = state.commitments.filter((c) => c.paid).length;
+  const paidItems = state.commitments.filter((c) => paidForMonth(c, ym));
+  const paidTotal = paidItems.reduce((a, c) => a + num(c.amount), 0);
+  const paidCount = paidItems.length;
+  const unpaidTotal = commitmentTotal - paidTotal;
   const sayangItems = state.commitments.filter((c) => c.toSayang);
   const sayangTotal = sayangItems.reduce((a, c) => a + num(c.amount), 0);
   const salaryTotal = num(state.salary.maybank) + num(state.salary.grab);
-  const monthExpenses = expensesForMonth(els.month.value);
+  const monthExpenses = expensesForMonth(ym);
   const expenseTotal = monthExpenses.reduce((a, e) => a + num(e.amount), 0);
+  const carryForward = computeCarryForward(ym);
+  // Balance Left deducts only PAID commitments (tick Paid to deduct) + this month's expenses,
+  // plus whatever was left over from previous months brought forward.
+  const balance = carryForward + salaryTotal - paidTotal - expenseTotal;
   return {
-    commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, sayangItems, sayangTotal,
-    salaryTotal, expenseTotal, monthExpenses,
-    balance: salaryTotal - commitmentTotal - expenseTotal,
-    afterCommitments: salaryTotal - commitmentTotal,
+    ym, commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
+    sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, carryForward,
+    balance,
+    afterCommitments: salaryTotal - paidTotal,
   };
 }
 
@@ -103,9 +188,9 @@ function expensesForMonth(month) {
   return state.expenses.filter((e) => String(e.date || "").startsWith(month));
 }
 
-/* Line-style SVG icons for the commitment row actions (pencil rotated 90 degrees). */
-const ICON_EDIT = `<svg class="pencil-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>`;
-const ICON_DELETE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
+/* Solid-filled SVG icons for the commitment row actions (pencil rotated so its tip points left). */
+const ICON_EDIT = `<svg class="pencil-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.92 9.83l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>`;
+const ICON_DELETE = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path></svg>`;
 
 /* ---------- render: commitments table ----------
    Rows are read-only text by default (no direct inline editing).
@@ -115,11 +200,13 @@ function renderCommitments() {
     els.commitBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:22px">No commitments yet — click “+ Add Commitment”.</td></tr>`;
     return;
   }
+  const ym = els.month.value || currentMonthKey();
   els.commitBody.innerHTML = state.commitments.map((c, i) => {
-    const paidCell = `<input type="checkbox" class="paid-check" data-field="paid" ${c.paid ? "checked" : ""} aria-label="Paid this month">`;
+    const isPaid = paidForMonth(c, ym);
+    const paidCell = `<input type="checkbox" class="paid-check" data-field="paid" ${isPaid ? "checked" : ""} aria-label="Paid this month">`;
     if (c.id === editingCommitmentId) {
       return `
-    <tr data-id="${c.id}" class="is-editing ${c.paid ? "is-paid" : ""}">
+    <tr data-id="${c.id}" class="is-editing ${isPaid ? "is-paid" : ""}">
       <td class="cell-no">${i + 1}</td>
       <td class="cell-name"><input type="text" data-field="name" value="${esc(c.name)}" aria-label="Purpose" placeholder="Purpose…"></td>
       <td class="cell-amount"><input type="number" data-field="amount" value="${c.amount === "" || c.amount == null ? "" : c.amount}" min="0" step="0.01" inputmode="decimal" placeholder="—" aria-label="Amount in ringgit"></td>
@@ -139,14 +226,14 @@ function renderCommitments() {
     </tr>`;
     }
     return `
-    <tr data-id="${c.id}" class="${c.paid ? "is-paid" : ""}">
+    <tr data-id="${c.id}" class="${isPaid ? "is-paid" : ""}">
       <td class="cell-no">${i + 1}</td>
       <td class="cell-name">${esc(c.name) || "—"}</td>
       <td class="cell-amount">${c.amount === "" || c.amount == null ? "—" : fmt(num(c.amount))}</td>
       <td class="cell-remark"><span class="remark-pill ${c.remark === "Fixed" ? "fixed" : "unfixed"}">${esc(c.remark)}</span></td>
       <td class="cell-duration">${esc(c.duration) || "—"}</td>
       <td class="cell-paid">${paidCell}</td>
-      <td class="cell-sayang" title="${c.toSayang ? "Counted in Total Transfer — Sayang" : "Not counted in Total Transfer — Sayang"}">${c.toSayang ? "✓" : "—"}</td>
+      <td class="cell-sayang" title="${c.toSayang ? "Counted in Total Transfer — Sayang" : "Not counted in Total Transfer — Sayang"}">${c.toSayang ? '<span class="sayang-yes">Yes</span>' : '<span class="sayang-no">No</span>'}</td>
       <td><div class="row-actions">
         <button type="button" class="icon-btn edit" data-action="edit" title="Edit" aria-label="Edit ${esc(c.name)}">${ICON_EDIT}</button>
         <button type="button" class="icon-btn del" data-action="delete" title="Delete" aria-label="Delete ${esc(c.name)}">${ICON_DELETE}</button>
@@ -211,34 +298,37 @@ function renderSummary() {
   $("kpiSalary").textContent = fmt(t.salaryTotal);
   $("kpiSalaryNote").textContent = `Maybank ${fmt(num(state.salary.maybank))} + Grab ${fmt(num(state.salary.grab))}`;
   $("kpiCommitments").textContent = fmt(t.commitmentTotal);
-  $("kpiCommitmentsNote").textContent = `${state.commitments.length} items · ${t.paidCount} paid (${fmt(t.paidTotal)})`;
+  $("kpiCommitmentsNote").textContent = `${state.commitments.length} items · ${t.paidCount} paid (${fmt(t.paidTotal)}) · still to pay ${fmt(t.unpaidTotal)}`;
   $("kpiExpenses").textContent = fmt(t.expenseTotal);
   $("kpiExpensesNote").textContent = t.monthExpenses.length
     ? `${t.monthExpenses.length} purchase(s) in ${monthLabel}`
     : `No purchases added in ${monthLabel} yet`;
   $("kpiBalance").textContent = fmt(t.balance);
-  $("kpiBalanceNote").textContent = t.salaryTotal > 0
-    ? (t.balance >= 0 ? "Positive — you still have this much left 💪" : "Negative — commitments + expenses exceed salary ⚠️")
-    : "Enter salary below to activate";
-  $("balanceCard").classList.toggle("positive", t.balance >= 0 && t.salaryTotal > 0);
+  $("kpiBalanceNote").textContent = t.carryForward !== 0
+    ? `Includes ${fmt(t.carryForward)} brought forward from previous month(s)`
+    : (t.salaryTotal > 0
+      ? (t.balance >= 0 ? "Positive — you still have this much left 💪" : "Negative — paid commitments + expenses exceed salary ⚠️")
+      : "Enter salary below — ticking Paid deducts from here");
+  $("balanceCard").classList.toggle("positive", t.balance >= 0 && (t.salaryTotal > 0 || t.carryForward > 0));
   $("balanceCard").classList.toggle("negative", t.balance < 0);
 
-  // Allocation bar
+  // Allocation bar (this month's salary: paid commitments + expenses + left in hand)
   const pct = (v) => (t.salaryTotal > 0 ? Math.min(100, Math.max(0, (v / t.salaryTotal) * 100)) : 0);
-  const cPct = pct(t.commitmentTotal), ePct = pct(t.expenseTotal);
+  const cPct = pct(t.paidTotal), ePct = pct(t.expenseTotal);
   const lPct = Math.max(0, 100 - cPct - ePct);
   $("allocCommit").style.width = cPct + "%";
   $("allocExpense").style.width = ePct + "%";
   $("allocLeft").style.width = lPct + "%";
-  $("allocCommitPct").textContent = Math.round((t.salaryTotal ? t.commitmentTotal / t.salaryTotal * 100 : 0)) + "%";
+  $("allocCommitPct").textContent = Math.round((t.salaryTotal ? t.paidTotal / t.salaryTotal * 100 : 0)) + "%";
   $("allocExpensePct").textContent = Math.round((t.salaryTotal ? t.expenseTotal / t.salaryTotal * 100 : 0)) + "%";
-  $("allocLeftPct").textContent = Math.round((t.salaryTotal ? Math.max(0, t.balance / t.salaryTotal * 100) : 100)) + "%";
-  $("allocText").textContent = t.salaryTotal > 0
-    ? `Salary ${fmt(t.salaryTotal)} − Commitments ${fmt(t.commitmentTotal)} − Expenses (${monthLabel}) ${fmt(t.expenseTotal)} = ${fmt(t.balance)} left`
+  const allocDenom = t.salaryTotal + t.carryForward;
+  $("allocLeftPct").textContent = Math.round((allocDenom > 0 ? Math.min(100, Math.max(0, t.balance / allocDenom * 100)) : 100)) + "%";
+  $("allocText").textContent = (t.salaryTotal > 0 || t.carryForward !== 0)
+    ? `${t.carryForward !== 0 ? `Brought forward ${fmt(t.carryForward)} + ` : ""}Salary ${fmt(t.salaryTotal)} − Paid commitments ${fmt(t.paidTotal)} − Expenses (${monthLabel}) ${fmt(t.expenseTotal)} = ${fmt(t.balance)} left`
     : "Enter your Maybank / Grab salary below to see the breakdown";
 
   $("salaryTotal").textContent = fmt(t.salaryTotal);
-  $("afterCommitmentsHint").innerHTML = `After commitments only: <b>${fmt(t.afterCommitments)}</b> — expenses you add below will reduce this further to your balance of <b>${fmt(t.balance)}</b>.`;
+  $("afterCommitmentsHint").innerHTML = `Paid in ${monthLabel}: <b>${fmt(t.paidTotal)}</b> · Still to pay: <b>${fmt(t.unpaidTotal)}</b>${t.carryForward !== 0 ? ` · Brought forward: <b>${fmt(t.carryForward)}</b>` : ""} · Balance left: <b>${fmt(t.balance)}</b>. Ticking <b>Paid</b> on a row deducts it immediately.`;
 
   $("tfootTotal").textContent = fmt(t.commitmentTotal);
   $("tfootSplit").textContent = `Fixed ${fmt(t.fixedTotal)} · Unfixed ${fmt(t.unfixedTotal)}`;
@@ -287,8 +377,9 @@ els.commitBody.addEventListener("change", (e) => {
   if (!e.target.matches(".paid-check")) return;
   const tr = e.target.closest("tr[data-id]"); if (!tr) return;
   const item = state.commitments.find((c) => c.id === tr.dataset.id); if (!item) return;
-  item.paid = e.target.checked;
-  tr.classList.toggle("is-paid", item.paid);
+  const ym = els.month.value || currentMonthKey();
+  setPaidForMonth(item, ym, e.target.checked);
+  tr.classList.toggle("is-paid", e.target.checked);
   save(); renderSummary();
 });
 
@@ -315,7 +406,7 @@ els.commitBody.addEventListener("click", (e) => {
     item.amount = tr.querySelector('[data-field="amount"]').value;
     item.remark = tr.querySelector('[data-field="remark"]').value;
     item.duration = tr.querySelector('[data-field="duration"]').value.trim();
-    item.paid = tr.querySelector('[data-field="paid"]').checked;
+    setPaidForMonth(item, els.month.value || currentMonthKey(), tr.querySelector('[data-field="paid"]').checked);
     item.toSayang = tr.querySelector('[data-field="toSayang"]').checked;
     editingCommitmentId = null;
     save(); renderCommitments(); renderSummary();
@@ -337,7 +428,7 @@ els.commitBody.addEventListener("keydown", (e) => {
 });
 
 $("addCommitmentBtn").addEventListener("click", () => {
-  const item = { id: uid(), name: "", amount: "", remark: "Fixed", duration: "Lifetime", paid: false, toSayang: false };
+  const item = { id: uid(), name: "", amount: "", remark: "Fixed", duration: "Lifetime", paidMonths: {}, toSayang: false };
   state.commitments.push(item);
   editingCommitmentId = item.id;
   save(); renderCommitments(); renderSummary();
@@ -462,7 +553,7 @@ els.debtList.addEventListener("click", (e) => {
 });
 
 /* ---------- month picker ---------- */
-els.month.addEventListener("change", renderSummary);
+els.month.addEventListener("change", () => { renderCommitments(); renderSummary(); });
 
 /* ---------- export & reset ---------- */
 $("exportBtn").addEventListener("click", () => {
@@ -475,7 +566,7 @@ $("exportBtn").addEventListener("click", () => {
     `Total Salary,${t.salaryTotal.toFixed(2)}`,
     "",
     "No.,Purpose,Amount (RM),Remark,Duration,Paid,To Sayang",
-    ...state.commitments.map((c, i) => [i + 1, escCsv(c.name), num(c.amount).toFixed(2), c.remark, escCsv(c.duration), c.paid ? "Yes" : "No", c.toSayang ? "Yes" : "No"].join(",")),
+    ...state.commitments.map((c, i) => [i + 1, escCsv(c.name), num(c.amount).toFixed(2), c.remark, escCsv(c.duration), paidForMonth(c, t.ym) ? "Yes" : "No", c.toSayang ? "Yes" : "No"].join(",")),
     ["TOTAL", "", t.commitmentTotal.toFixed(2), "", "", "", ""].join(","),
     ["Total Transfer - Sayang (auto-sum of To Sayang rows)", "", t.sayangTotal.toFixed(2), "", "", "", escCsv(t.sayangItems.map((c) => c.name).join(" + "))].join(","),
     "",
@@ -489,7 +580,8 @@ $("exportBtn").addEventListener("click", () => {
     ...state.debts.map((d) => [escCsv(d.title), escCsv(d.lender), num(d.amount).toFixed(2), d.due || "", escCsv(d.note)].join(",")),
     ["TOTAL DEBT", "", state.debts.reduce((a, d) => a + num(d.amount), 0).toFixed(2), "", ""].join(","),
     "",
-    `BALANCE (Salary - Commitments - Expenses),${t.balance.toFixed(2)}`,
+    `Carry Forward (from previous months),${t.carryForward.toFixed(2)}`,
+    `BALANCE (Carry Forward + Salary - Paid Commitments - Expenses),${t.balance.toFixed(2)}`,
   ];
   const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
@@ -499,12 +591,49 @@ $("exportBtn").addEventListener("click", () => {
   URL.revokeObjectURL(a.href);
 });
 
+/* ---------- export / import all data (move the same data between devices) ---------- */
+$("exportDataBtn").addEventListener("click", () => {
+  const payload = { app: "montlyco-dashboard", version: 1, exportedAt: new Date().toISOString(), data: state };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `monthly-commitments-backup-${currentMonthKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+$("importDataBtn").addEventListener("click", () => $("importFile").click());
+
+$("importFile").addEventListener("change", async (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const clean = sanitizeState((parsed && parsed.data) || parsed);
+    if (!clean) throw new Error("invalid data file");
+    if (!confirm("Import this data? It will replace the salary, commitments, expenses and debts currently saved in this browser.")) return;
+    state = clean;
+    editingCommitmentId = null;
+    editingExpenseId = null;
+    editingDebtId = null;
+    resetExpenseForm();
+    resetDebtForm();
+    save();
+    init(false);
+    alert("Data imported successfully — the same data now shows on this device.");
+  } catch {
+    alert("Could not import that file. Please choose a JSON file exported from this dashboard (Export Data).");
+  }
+});
+
 $("resetBtn").addEventListener("click", () => {
   if (!confirm("Reset ALL data (salary, commitments, expenses) back to your original spreadsheet? This cannot be undone.")) return;
   state = seedState();
   editingCommitmentId = null;
   editingDebtId = null;
   resetDebtForm();
+  resetExpenseForm();
   save(); init(false);
 });
 

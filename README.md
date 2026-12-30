@@ -1,7 +1,9 @@
 # Monthly Commitments — Dashboard
 
 A personal dashboard that replaces the spreadsheet with a live view of your money:
-**Salary (Maybank + Grab) − Commitments − Purchases = Balance left.**
+**Brought-forward leftover + Salary (Maybank + Grab) − Paid commitments − Purchases = Balance left.**
+Ticking a commitment's **Paid** box (per month) deducts it from the balance;
+whatever is left at month-end is brought forward into the next month.
 
 Open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server 5173`),
 no build step or account needed. Vanilla HTML/CSS/JS; data auto-saves in your
@@ -14,11 +16,13 @@ browser's `localStorage`.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
-  Rows are read-only until you click the pencil icon (then Save/Cancel); the trash
-  icon deletes a row. All table text is centered. Auto-sum shows Total, Fixed and
-  Unfixed subtotals, plus a “Paid this month” tick per row. Rows ticked **Sayang**
-  (in Edit mode) auto-sum into *Total Transfer — Sayang* — that total itself is
-  calculated, not editable (not double-counted above). By default
+  Rows are read-only until you click the pencil icon (filled design, tip pointing
+  left; then Save/Cancel); the filled trash icon deletes a row. All table text is
+  centered. Auto-sum shows Total, Fixed and Unfixed subtotals. **Paid** is ticked
+  per month and deducts from Balance Left as soon as it is ticked. The Sayang
+  column shows **Yes/No**; rows ticked **Sayang** (in Edit mode) auto-sum into
+  *Total Transfer — Sayang* — that total itself is calculated, not editable (not
+  double-counted above). By default
   Sayang + Rumah + Motor + Pengasuh + Hanna Insurance = RM 1,580,
   matching the original sheet.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,
@@ -28,7 +32,11 @@ browser's `localStorage`.
   date, lender, note) with the same add/edit/delete flow as expenses. It only
   sums up on its own card — debts never deduct from salary or balance.
 - **Balance Left KPI + salary allocation bar** — always shows
-  `Salary − Commitments − Expenses`, turning red if you overspend the month.
-- **Month picker** — commitments & salary repeat every month; expenses are tracked
-  per month, so you can review any past month.
-- **Export CSV** and **Reset** (back to the original spreadsheet data) in the header.
+  `Brought forward + Salary − Paid commitments − Expenses`, turning red if you overspend.
+- **Month picker** — commitments & salary repeat every month; expenses and Paid
+  ticks are tracked per month, so you can review any past month. Each month's
+  leftover balance is automatically brought forward into the next month.
+- **Export CSV**, **Export/Import Data** (a JSON file of everything — import it on
+  another device/browser to access the same data there), and **Reset** (back to
+  the original spreadsheet data) in the header. Data auto-saves in the browser;
+  there is no account/login, so use Export/Import to move data between devices.
