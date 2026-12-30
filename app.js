@@ -533,7 +533,7 @@ els.expenseList.addEventListener("click", (e) => {
     $("expCategory").value = ex.category || "Other";
     $("expSource").value = ex.source || "Maybank";
     $("expNote").value = ex.note || "";
-    $("expenseFormTitle").textContent = "✏️ Edit purchase";
+    $("expenseFormTitle").innerHTML = '<span class="title-pencil">✏️</span> Edit purchase';
     $("expSubmitBtn").textContent = "Save changes";
     $("expCancelEdit").hidden = false;
     if (els.form.scrollIntoView) els.form.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -601,7 +601,7 @@ els.debtList.addEventListener("click", (e) => {
     $("dbDue").value = db.due || "";
     $("dbLender").value = db.lender || "Other";
     $("dbNote").value = db.note || "";
-    $("debtFormTitle").textContent = "✏️ Edit debt";
+    $("debtFormTitle").innerHTML = '<span class="title-pencil">✏️</span> Edit debt';
     $("dbSubmitBtn").textContent = "Save changes";
     $("dbCancelEdit").hidden = false;
     if (els.debtForm.scrollIntoView) els.debtForm.scrollIntoView({ behavior: "smooth", block: "center" });

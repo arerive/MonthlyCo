@@ -30,7 +30,7 @@ browser's `localStorage`.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,
   paid-from Maybank/Grab/Touch ’n Go/Cash/Card, note). Entries are edited with
   the slash-slanted pencil icon or deleted; totals and per-source breakdowns
-  update instantly.
+  update instantly. The edit form's heading shows a left-slanted pencil.
 - **Debt** — a separate card for what you owe (title, amount owed, optional due
   date, manually-typed lender/bank, note) with the same add/edit/delete flow as
   expenses. It only sums up on its own card — debts never deduct from salary or
