@@ -22,9 +22,11 @@ const SAYANG_SEED = new Set(["Sayang", "Rumah", "Motor", "Pengasuh", "Hanna Insu
    A one-time migration (touchNGoRestored) brings the row back into saves that
    lost it while it was briefly removed altogether. */
 function isTouchNGoName(name) {
-  // Any TouchNGo/TNG-style name counts ("TouchNGo", "Touch & Go", "Touch and Go",
-  // "TnG", "TNG Topup", "TnGo", ...), so the row is recognised however renamed.
-  return /touch\s*(?:'?\s*n|&|and)?\s*go|(^|[^a-z])tngo?([^a-z]|$)/i.test(String(name ?? ""));
+  // Any TouchNGo/TNG-style name counts, however renamed ("TouchNGo", "Touch & Go",
+  // "Touch and Go", "TnG", "TNG Topup", "MyTNGRow", ...): letters-only comparison,
+  // so spaces/punctuation/case never hide it.
+  const compact = String(name ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  return compact.includes("tng") || compact.includes("touchngo") || compact.includes("touchgo") || compact.includes("touchandgo");
 }
 function isNonDeductible(c) {
   return !!(c && c.nonDeductible);
@@ -434,6 +436,7 @@ function totals() {
   const ym = els.month.value || currentMonthKey();
   const deductibleCommitments = state.commitments.filter((c) => !isNonDeductible(c));
   const commitmentTotal = deductibleCommitments.reduce((a, c) => a + num(c.amount), 0);
+  const excludedTotal = state.commitments.filter((c) => isNonDeductible(c)).reduce((a, c) => a + num(c.amount), 0);
   const fixedTotal = deductibleCommitments.filter((c) => c.remark === "Fixed").reduce((a, c) => a + num(c.amount), 0);
   const unfixedTotal = commitmentTotal - fixedTotal;
   const paidItems = deductibleCommitments.filter((c) => paidForMonth(c, ym));
@@ -454,7 +457,7 @@ function totals() {
   // plus whatever was left over from previous months brought forward.
   const balance = carryForward + salaryTotal - paidTotal - expenseTotal - claimTotal;
   return {
-    ym, deductibleCount: deductibleCommitments.length, commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
+    ym, deductibleCount: deductibleCommitments.length, commitmentTotal, excludedTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
     sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, claimTotal, monthClaims, carryForward, carrySalaryPaid: carryParts.salaryPaid, debtBroughtForwardAmt: carryParts.debt,
     balance,
     afterCommitments: salaryTotal - paidTotal,
@@ -501,7 +504,7 @@ function renderCommitments() {
       </td>
       <td class="cell-duration"><input type="text" data-field="duration" value="${esc(c.duration)}" aria-label="Duration" placeholder="Lifetime, 2 Years…"><input type="date" class="duration-date" data-field="endDate" value="${esc(c.endDate || "")}" aria-label="End date for auto countdown" title="End date — Duration will auto-count down to this date"></td>
       <td class="cell-paid">${paidCell}</td>
-      <td class="cell-sayang"><label class="sayang-toggle" title="Tick to include this row in Total Transfer — Sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"> Sayang</label><br><label class="sayang-toggle no-total-toggle" title="Tick to keep this row out of commitment totals and balance deductions"><input type="checkbox" class="no-total-check" data-field="nonDeductible" ${c.nonDeductible ? "checked" : ""} aria-label="Exclude this row from commitment totals"> No total</label></td>
+      <td class="cell-sayang"><label class="sayang-toggle" title="Tick to include this row in Total Transfer — Sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"> Sayang</label><br><label class="sayang-toggle no-total-toggle" title="Tick to keep this row out of commitment totals and balance deductions"><input type="checkbox" class="no-total-check" data-field="nonDeductible" ${c.nonDeductible ? "checked" : ""} aria-label="Exclude this row from commitment totals"> Not in total</label></td>
       <td><div class="row-actions">
         <button type="button" class="small-btn save-btn" data-action="save">Save</button>
         <button type="button" class="small-btn" data-action="cancel">Cancel</button>
@@ -657,6 +660,8 @@ function renderSummary() {
   $("salaryTotalLabel").textContent = `Total Salary — ${monthLabel}`;
 
   $("tfootTotal").textContent = fmt(t.commitmentTotal);
+  const tfootExcluded = $("tfootExcluded");
+  if (tfootExcluded) tfootExcluded.textContent = t.excludedTotal > 0 ? `(excludes TouchNGo ${fmt(t.excludedTotal)})` : "";
   // Total Transfer — Sayang is auto-summed from Sayang-ticked rows (not editable itself)
   $("transferSayangTotal").textContent = fmt(t.sayangTotal);
 

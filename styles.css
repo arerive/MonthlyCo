@@ -150,6 +150,7 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
 .data-table tfoot td{background:var(--gold-row);color:#111;font-weight:850;border-bottom:none;padding:10px 12px;text-align:center}
 .data-table tfoot td.tfoot-label{text-align:center}
 #tfootTotal{font-variant-numeric:tabular-nums;font-size:16px}
+.tfoot-excluded{font-size:12px;font-weight:700;opacity:.75}
 .data-table tfoot tr.tfoot-transfer td{background:#8a6d00;color:#111}
 #transferSayangTotal{font-variant-numeric:tabular-nums;font-size:16px}
 #tfootTotal,#transferSayangTotal{text-align:center}
