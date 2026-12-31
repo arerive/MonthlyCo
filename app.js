@@ -1,8 +1,9 @@
 /* Monthly Commitments dashboard
    Salary (Maybank + Grab entries + Other Sources entries) − Commitments (auto-sum) − Expenses = Balance
-   Data persists in localStorage. Commitments and the Maybank salary repeat every month;
-   Grab / Other Sources entries are recorded per month, so each month keeps its own
-   income history (the month picker shows any past month's entries and totals). */
+   Data persists in localStorage. Commitments repeat every month. Salary does NOT
+   repeat: Maybank, Grab and Other Sources are all entered fresh for the month
+   selected (a new month starts at RM0 until entered), while any leftover balance
+   still brings forward. The database starts January 2027 — earlier data is removed. */
 
 const STORAGE_KEY = "montlyco_dashboard_v1";
 const RM = new Intl.NumberFormat("en-MY", { style: "currency", currency: "MYR", minimumFractionDigits: 2 });
@@ -65,8 +66,8 @@ function seedState() {
   ];
   return {
     touchNGoRestored: true,
-    startMonth: currentMonthKey(),
-    salary: { maybank: "", grabItems: [], otherItems: [] },
+    startMonth: clampYm(currentMonthKey()),
+    salary: { maybankItems: [], grabItems: [], otherItems: [] },
     commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, endDate: "", paidMonths: {}, toSayang: SAYANG_SEED.has(name), nonDeductible: isTouchNGoName(name) })),
     expenses: [],
     claims: [],
@@ -84,6 +85,12 @@ function addMonth(ym, delta = 1) {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 const MONTH_KEY_RE = /^\d{4}-\d{2}$/;
+/* The database starts January 2027: months before this are removed/clamped. */
+const FLOOR_MONTH = "2027-01";
+function clampYm(ym) {
+  const v = MONTH_KEY_RE.test(String(ym || "")) ? String(ym) : currentMonthKey();
+  return v < FLOOR_MONTH ? FLOOR_MONTH : v;
+}
 
 /* Salary = Maybank (one repeating amount) + Grab entries + Other Sources entries.
    Grab / Other entries are month-stamped so every month keeps its own history of
@@ -100,19 +107,26 @@ function normalizeSalary(raw, anchorYm) {
       id: String(x.id || uid()),
       label: String(x.label ?? ""),
       amount: (x.amount === "" || x.amount == null) ? "" : num(x.amount),
-      month: MONTH_KEY_RE.test(String(x.month || "")) ? String(x.month) : currentMonthKey(),
-    }));
+      month: MONTH_KEY_RE.test(String(x.month || "")) ? String(x.month) : clampYm(currentMonthKey()),
+    }))
+    .filter((x) => x.month >= FLOOR_MONTH);
   const grabItems = toItems(src.grabItems);
   if (!grabItems.length && src.grab !== "" && src.grab != null && num(src.grab) !== 0) {
     const amount = num(src.grab);
-    let ym = anchor < currentMonthKey() ? anchor : currentMonthKey();
+    let ym = clampYm(anchor < currentMonthKey() ? anchor : currentMonthKey());
     for (let i = 0; ym <= currentMonthKey() && i < 240; i++) {
       grabItems.push({ id: uid(), label: "Grab income", amount, month: ym });
       ym = addMonth(ym, 1);
     }
   }
+  // Maybank is now per-month like Grab/Other (it no longer repeats). An older
+  // save's single repeating Maybank amount becomes one entry in the start month.
+  const maybankItems = toItems(src.maybankItems);
+  if (!maybankItems.length && src.maybank !== "" && src.maybank != null && num(src.maybank) !== 0) {
+    maybankItems.push({ id: uid(), label: "", amount: num(src.maybank), month: clampYm(anchor) });
+  }
   return {
-    maybank: src.maybank === "" || src.maybank == null ? "" : String(src.maybank),
+    maybankItems,
     grabItems,
     otherItems: toItems(src.otherItems),
   };
@@ -126,9 +140,9 @@ function sanitizeState(parsed) {
   const cleanPaidMonths = (c) => {
     const pm = {};
     if (c.paidMonths && typeof c.paidMonths === "object") {
-      Object.entries(c.paidMonths).forEach(([k, v]) => { if (MONTH_KEY_RE.test(k) && v) pm[k] = true; });
+      Object.entries(c.paidMonths).forEach(([k, v]) => { if (MONTH_KEY_RE.test(k) && k >= FLOOR_MONTH && v) pm[k] = true; });
     }
-    if (c.paid === true && !Object.keys(pm).length) pm[currentMonthKey()] = true;
+    if (c.paid === true && !Object.keys(pm).length) pm[clampYm(currentMonthKey())] = true;
     return pm;
   };
   // Tracking start month anchors carry-forward so it stays stable even if
@@ -145,7 +159,7 @@ function sanitizeState(parsed) {
   (Array.isArray(parsed.debts) ? parsed.debts : []).forEach((x) => {
     if (x && MONTH_KEY_RE.test(String(x.createdMonth || ""))) startCandidates.push(String(x.createdMonth));
   });
-  const startMonth = startCandidates.sort()[0];
+  const startMonth = clampYm(startCandidates.sort()[0]);
   const clean = {
     startMonth,
     salary: normalizeSalary(parsed.salary, startMonth),
@@ -161,7 +175,7 @@ function sanitizeState(parsed) {
       nonDeductible: isTouchNGoRow(c),
     })),
     expenses: (Array.isArray(parsed.expenses) ? parsed.expenses : [])
-      .filter((e) => e && typeof e === "object")
+      .filter((e) => e && typeof e === "object" && (!MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) || String(e.date).slice(0, 7) >= FLOOR_MONTH))
       .map((e) => ({
         id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
         date: String(e.date ?? ""), category: String(e.category || "Other"),
@@ -171,7 +185,7 @@ function sanitizeState(parsed) {
         debtCreatedMonth: MONTH_KEY_RE.test(String(e.debtCreatedMonth || "")) ? String(e.debtCreatedMonth) : "",
       })),
     claims: (Array.isArray(parsed.claims) ? parsed.claims : [])
-      .filter((e) => e && typeof e === "object")
+      .filter((e) => e && typeof e === "object" && (!MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) || String(e.date).slice(0, 7) >= FLOOR_MONTH))
       .map((e) => ({
         id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
         date: String(e.date ?? ""), category: String(e.category || "Other"),
@@ -182,7 +196,7 @@ function sanitizeState(parsed) {
       .map((x) => ({
         id: String(x.id || uid()), title: String(x.title ?? ""), amount: num(x.amount),
         due: String(x.due ?? ""), lender: String(x.lender || "Other"), note: String(x.note ?? ""),
-        createdMonth: MONTH_KEY_RE.test(String(x.createdMonth || "")) ? String(x.createdMonth) : currentMonthKey(),
+        createdMonth: clampYm(x.createdMonth),
       })),
   };
   // A salary entry can be the only thing ever recorded in a month, so it has to
@@ -361,8 +375,30 @@ function sumSalaryItems(list) {
 function salaryItemsForMonth(list, ym) {
   return (Array.isArray(list) ? list : []).filter((x) => String(x.month) === ym);
 }
+/* Salary is entered fresh every month for all three sources — Maybank, Grab
+   and Other Sources amounts apply only to the month they were entered in and
+   do not repeat into later months. (Leftover BALANCE still brings forward;
+   see computeCarryForward.) Maybank is a single amount per month edited via
+   its input, stored as month-stamped maybankItems like the other sources. */
+function maybankItems() {
+  return Array.isArray(state.salary.maybankItems) ? state.salary.maybankItems : [];
+}
+function maybankAmountForMonth(ym) {
+  return sumSalaryItems(salaryItemsForMonth(maybankItems(), ym));
+}
+function setMaybankForMonth(ym, value) {
+  const month = MONTH_KEY_RE.test(String(ym || "")) ? String(ym) : clampYm(currentMonthKey());
+  const amount = num(value);
+  const rest = maybankItems().filter((x) => String(x.month) !== month);
+  if (amount > 0) rest.push({ id: uid(), label: "", amount, month });
+  state.salary.maybankItems = rest;
+}
+function syncMaybankInput() {
+  const amt = maybankAmountForMonth(els.month.value || currentMonthKey());
+  els.salaryMaybank.value = amt > 0 ? String(amt) : "";
+}
 function salaryForMonth(ym) {
-  return num(state.salary.maybank)
+  return maybankAmountForMonth(ym)
     + sumSalaryItems(salaryItemsForMonth(state.salary.grabItems, ym))
     + sumSalaryItems(salaryItemsForMonth(state.salary.otherItems, ym));
 }
@@ -388,6 +424,8 @@ function computeCarryComponents(targetYm) {
   state.debts.forEach((x) => consider(x.createdMonth));
   state.salary.grabItems.forEach((x) => consider(x.month));
   state.salary.otherItems.forEach((x) => consider(x.month));
+  maybankItems().forEach((x) => consider(x.month));
+  if (start < FLOOR_MONTH) start = FLOOR_MONTH;
   let carry = 0;
   let ym = start;
   for (let i = 0; ym < targetYm && i < 240; i++) {
@@ -688,7 +726,7 @@ function monthName(ym) {
 }
 
 /* ---------- salary inputs ---------- */
-$("salaryMaybank").addEventListener("input", (e) => { state.salary.maybank = e.target.value; save(); renderSummary(); });
+$("salaryMaybank").addEventListener("input", (e) => { setMaybankForMonth(els.month.value || currentMonthKey(), e.target.value); save(); renderSummary(); });
 
 /* Grab and Other Sources: add as many amounts as you like — each card sums its
    own entries and both totals feed into Total Salary. */
@@ -1008,7 +1046,7 @@ els.claimList.addEventListener("click", (e) => {
 });
 
 /* ---------- month picker ---------- */
-els.month.addEventListener("change", () => { renderCommitments(); renderClaims(); renderSalaryItems(); renderSummary(); });
+els.month.addEventListener("change", () => { syncMaybankInput(); renderCommitments(); renderClaims(); renderSalaryItems(); renderSummary(); });
 
 /* ---------- import / reset ---------- */
 /* ---------- export / import all data (move the same data between devices) ---------- */
@@ -1311,7 +1349,7 @@ function init(keepMonth = true) {
     const d = new Date();
     els.month.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   }
-  els.salaryMaybank.value = state.salary.maybank ?? "";
+  syncMaybankInput();
   els.expDate.value = todayISO();
   els.clDate.value = todayISO();
   renderSalaryItems();
