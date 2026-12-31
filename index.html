@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -21,12 +21,11 @@
         <input type="month" id="monthPicker">
       </label>
       <div class="btn-row">
-        <button class="btn btn-gold" id="saveBtn" type="button" title="Save on this device and sync to GitHub (Ctrl+S)">💾 Save</button>
-        <button class="btn btn-ghost" id="githubSyncBtn" type="button" title="Connect a GitHub token to sync this data across devices">☁ GitHub Sync</button>
+        <button class="btn btn-ghost" id="saveBtn" type="button" title="Save on this device and sync to GitHub (Ctrl+S)">Save</button>
+        <button class="btn btn-ghost" id="githubSyncBtn" type="button" title="Connect a GitHub token to sync this data across devices">GitHub Sync</button>
         <button class="btn btn-ghost" id="exportDataBtn" type="button" title="Download all your data as a file you can import on another device">↓ Export Data</button>
         <button class="btn btn-ghost" id="importDataBtn" type="button" title="Load data previously exported on another device">↑ Import Data</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
-        <button class="btn btn-ghost" id="exportBtn" type="button">↓ Export CSV</button>
         <button class="btn btn-ghost danger-ghost" id="resetBtn" type="button">Reset data</button>
       </div>
       <span class="sync-status" id="syncStatus" role="status"></span>
@@ -288,10 +287,6 @@
         <h3 id="claimListTitle">My claims</h3>
         <div id="claimList" class="expense-list"></div>
         <p class="empty-state" id="claimEmpty">🌱 No claims this month yet.</p>
-        <div class="claim-total-row">
-          <span>Total - Credit Card</span>
-          <span id="claimTotalRow">RM 0.00</span>
-        </div>
       </div>
     </div>
   </section>
@@ -352,12 +347,12 @@
 
   <!-- ===== GITHUB SYNC ===== -->
   <dialog class="sync-dialog" id="syncDialog" aria-labelledby="syncTitle">
-    <h2 id="syncTitle">☁ Sync across devices (GitHub)</h2>
+    <h2 id="syncTitle">Sync across devices (GitHub)</h2>
     <p class="sync-help">Your data is saved to a private GitHub Gist using your own token. On another device, paste the same token, press <b>Connect</b>, then <b>Load from GitHub</b>.</p>
     <ol class="sync-steps">
       <li>Create a token: GitHub → Settings → Developer settings → Personal access tokens → <b>Tokens (classic)</b> — tick only <b>gist</b>. <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=MontlyCo%20sync" target="_blank" rel="noopener">Create token ↗</a></li>
       <li>Paste it below and press Connect (the Gist is found automatically).</li>
-      <li>Press the <b>💾 Save</b> button at the top to upload. The token is stored only in this browser — never in your data file.</li>
+      <li>Press the <b>Save</b> button at the top to upload. The token is stored only in this browser — never in your data file.</li>
     </ol>
     <label class="field">
       <span>GitHub token</span>
@@ -376,6 +371,6 @@
     </div>
   </dialog>
 
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

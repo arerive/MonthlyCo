@@ -83,7 +83,10 @@ main.wrap{padding-top:20px;padding-bottom:8px}
 .grab-card .field input{border-color:#0b5c2e}
 .other-card .field input{border-color:#1e3a5f}
 .salary-card .btn-row{margin-bottom:2px}
-.salary-items{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.salary-items{margin-top:12px;display:flex;flex-direction:column;gap:6px;max-height:216px;overflow-y:auto;padding-right:4px;scrollbar-width:thin;scrollbar-color:#444 transparent}
+.salary-items::-webkit-scrollbar{width:8px}
+.salary-items::-webkit-scrollbar-thumb{background:#3d3d3d;border-radius:99px}
+.salary-items::-webkit-scrollbar-track{background:transparent}
 .salary-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:8px 11px}
 .salary-item-title{font-size:14px;font-weight:600;min-width:0;word-break:break-word}
 .salary-item-title strong{color:var(--gold);font-variant-numeric:tabular-nums;font-size:15.5px;font-weight:800}
@@ -165,8 +168,6 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
 .expense-amount strong{color:#fb923c;font-variant-numeric:tabular-nums}
 .debt-amount strong{color:#f87171}
 .claim-amount strong{color:#f87171}
-.claim-total-row{background:var(--gold-row);color:#111;font-weight:850;border-radius:10px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:15px}
-#claimTotalRow{font-variant-numeric:tabular-nums;font-size:16px}
 .expense-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:5px}
 .small-btn{background:none;border:1px solid var(--line2);color:var(--muted);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
 .small-btn:hover{color:var(--text);border-color:#555}
