@@ -436,7 +436,6 @@ function totals() {
   const ym = els.month.value || currentMonthKey();
   const deductibleCommitments = state.commitments.filter((c) => !isNonDeductible(c));
   const commitmentTotal = deductibleCommitments.reduce((a, c) => a + num(c.amount), 0);
-  const excludedTotal = state.commitments.filter((c) => isNonDeductible(c)).reduce((a, c) => a + num(c.amount), 0);
   const fixedTotal = deductibleCommitments.filter((c) => c.remark === "Fixed").reduce((a, c) => a + num(c.amount), 0);
   const unfixedTotal = commitmentTotal - fixedTotal;
   const paidItems = deductibleCommitments.filter((c) => paidForMonth(c, ym));
@@ -457,7 +456,7 @@ function totals() {
   // plus whatever was left over from previous months brought forward.
   const balance = carryForward + salaryTotal - paidTotal - expenseTotal - claimTotal;
   return {
-    ym, deductibleCount: deductibleCommitments.length, commitmentTotal, excludedTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
+    ym, deductibleCount: deductibleCommitments.length, commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
     sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, claimTotal, monthClaims, carryForward, carrySalaryPaid: carryParts.salaryPaid, debtBroughtForwardAmt: carryParts.debt,
     balance,
     afterCommitments: salaryTotal - paidTotal,
@@ -504,7 +503,7 @@ function renderCommitments() {
       </td>
       <td class="cell-duration"><input type="text" data-field="duration" value="${esc(c.duration)}" aria-label="Duration" placeholder="Lifetime, 2 Years…"><input type="date" class="duration-date" data-field="endDate" value="${esc(c.endDate || "")}" aria-label="End date for auto countdown" title="End date — Duration will auto-count down to this date"></td>
       <td class="cell-paid">${paidCell}</td>
-      <td class="cell-sayang"><label class="sayang-toggle" title="Tick to include this row in Total Transfer — Sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"> Sayang</label><br><label class="sayang-toggle no-total-toggle" title="Tick to keep this row out of commitment totals and balance deductions"><input type="checkbox" class="no-total-check" data-field="nonDeductible" ${c.nonDeductible ? "checked" : ""} aria-label="Exclude this row from commitment totals"> Not in total</label></td>
+      <td class="cell-sayang"><label class="sayang-toggle" title="Tick to include this row in Total Transfer — Sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"> Sayang</label></td>
       <td><div class="row-actions">
         <button type="button" class="small-btn save-btn" data-action="save">Save</button>
         <button type="button" class="small-btn" data-action="cancel">Cancel</button>
@@ -635,7 +634,6 @@ function renderSummary() {
 
   $("kpiSalary").textContent = fmt(t.salaryTotal);
   $("kpiCommitments").textContent = fmt(t.commitmentTotal);
-  $("kpiCommitmentsNote").textContent = t.excludedTotal > 0 ? `(excludes TouchNGo ${fmt(t.excludedTotal)})` : "";
   $("kpiExpenses").textContent = fmt(t.expenseTotal);
   $("kpiBalance").textContent = fmt(t.balance);
   $("kpiBalanceNote").textContent = t.carryForward !== 0 ? `Includes ${fmt(t.carryForward)} brought forward` : "";
@@ -661,8 +659,6 @@ function renderSummary() {
   $("salaryTotalLabel").textContent = `Total Salary — ${monthLabel}`;
 
   $("tfootTotal").textContent = fmt(t.commitmentTotal);
-  const tfootExcluded = $("tfootExcluded");
-  if (tfootExcluded) tfootExcluded.textContent = t.excludedTotal > 0 ? `(excludes TouchNGo ${fmt(t.excludedTotal)})` : "";
   // Total Transfer — Sayang is auto-summed from Sayang-ticked rows (not editable itself)
   $("transferSayangTotal").textContent = fmt(t.sayangTotal);
 
@@ -757,7 +753,8 @@ els.commitBody.addEventListener("click", (e) => {
     const name = tr.querySelector('[data-field="name"]').value.trim();
     if (!name) { alert("Please enter a purpose for this commitment."); focusCommitmentField(id, "name"); return; }
     item.name = name;
-    item.nonDeductible = tr.querySelector('[data-field="nonDeductible"]').checked || isTouchNGoName(name) || String(item.id || "").endsWith("TouchNGo");
+    // Automatic TouchNGo detection, plus any exclusion already stored on the row
+    item.nonDeductible = isTouchNGoName(name) || String(item.id || "").endsWith("TouchNGo") || item.nonDeductible === true;
     item.amount = tr.querySelector('[data-field="amount"]').value;
     item.remark = tr.querySelector('[data-field="remark"]').value;
     item.duration = tr.querySelector('[data-field="duration"]').value.trim();

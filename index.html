@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=28">
+<link rel="stylesheet" href="styles.css?v=29">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -44,7 +44,6 @@
     <article class="kpi">
       <span class="kpi-label">🧾 Total Commitments <em>(auto-sum)</em></span>
       <strong class="kpi-value" id="kpiCommitments">RM 0.00</strong>
-      <span class="kpi-note" id="kpiCommitmentsNote"></span>
     </article>
     <article class="kpi">
       <span class="kpi-label">🛒 Expenses this month</span>
@@ -151,7 +150,7 @@
         <tbody id="commitBody"></tbody>
         <tfoot>
           <tr class="tfoot-total">
-            <td colspan="8" class="tfoot-label">Total&nbsp;&nbsp;<span id="tfootTotal">RM 0.00</span> <span id="tfootExcluded" class="tfoot-excluded"></span></td>
+            <td colspan="8" class="tfoot-label">Total&nbsp;&nbsp;<span id="tfootTotal">RM 0.00</span></td>
           </tr>
           <tr class="tfoot-transfer">
             <td colspan="8" class="tfoot-label">Total Transfer — Sayang&nbsp;&nbsp;<span id="transferSayangTotal">RM 0.00</span></td>
@@ -373,6 +372,6 @@
     </div>
   </dialog>
 
-<script src="app.js?v=28"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

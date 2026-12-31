@@ -122,8 +122,6 @@ table.data-table{border-collapse:collapse;width:100%;min-width:840px;font-size:1
 .icon-btn.del{color:#fca5a5}
 .icon-btn.del:hover{color:#f87171;border-color:#7f1d1d;background:#1a0505}
 .sayang-toggle{display:inline-flex;align-items:center;gap:6px;justify-content:center;font-size:13px;font-weight:700;color:#fb7185;cursor:pointer;white-space:nowrap}
-.no-total-toggle{color:var(--muted);margin-top:5px}
-input[type="checkbox"].no-total-check{width:19px;height:19px;accent-color:var(--gold);cursor:pointer;padding:0}
 .cell-name{font-weight:600}
 .cell-amount{font-variant-numeric:tabular-nums}
 .cell-sayang{font-size:13.5px}
@@ -150,7 +148,6 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
 .data-table tfoot td{background:var(--gold-row);color:#111;font-weight:850;border-bottom:none;padding:10px 12px;text-align:center}
 .data-table tfoot td.tfoot-label{text-align:center}
 #tfootTotal{font-variant-numeric:tabular-nums;font-size:16px}
-.tfoot-excluded{font-size:12px;font-weight:700;opacity:.75}
 .data-table tfoot tr.tfoot-transfer td{background:#8a6d00;color:#111}
 #transferSayangTotal{font-variant-numeric:tabular-nums;font-size:16px}
 #tfootTotal,#transferSayangTotal{text-align:center}
