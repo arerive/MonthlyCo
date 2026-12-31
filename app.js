@@ -635,6 +635,7 @@ function renderSummary() {
 
   $("kpiSalary").textContent = fmt(t.salaryTotal);
   $("kpiCommitments").textContent = fmt(t.commitmentTotal);
+  $("kpiCommitmentsNote").textContent = t.excludedTotal > 0 ? `(excludes TouchNGo ${fmt(t.excludedTotal)})` : "";
   $("kpiExpenses").textContent = fmt(t.expenseTotal);
   $("kpiBalance").textContent = fmt(t.balance);
   $("kpiBalanceNote").textContent = t.carryForward !== 0 ? `Includes ${fmt(t.carryForward)} brought forward` : "";
