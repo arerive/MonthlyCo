@@ -1,5 +1,5 @@
 /* Monthly Commitments dashboard
-   Salary (Maybank + Grab) − Commitments (auto-sum) − Expenses (added on purchase) = Balance
+   Salary (Maybank + Grab entries + Other Sources entries) − Commitments (auto-sum) − Expenses = Balance
    Data persists in localStorage. Commitments & salary repeat monthly; expenses are per-month. */
 
 const STORAGE_KEY = "montlyco_dashboard_v1";
@@ -37,7 +37,7 @@ function seedState() {
   ];
   return {
     startMonth: currentMonthKey(),
-    salary: { maybank: "", grab: "" },
+    salary: { maybank: "", grabItems: [], otherItems: [] },
     commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, endDate: "", paidMonths: {}, toSayang: SAYANG_SEED.has(name) })),
     expenses: [],
     claims: [],
@@ -55,6 +55,29 @@ function addMonth(ym, delta = 1) {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 const MONTH_KEY_RE = /^\d{4}-\d{2}$/;
+
+/* Salary = Maybank (one amount) + Grab entries + Other Sources entries.
+   Older saves stored a single "grab" amount — migrate it into the first Grab entry
+   so nothing the user typed is lost on upgrade. */
+function normalizeSalary(raw) {
+  const src = (raw && typeof raw === "object") ? raw : {};
+  const toItems = (list) => (Array.isArray(list) ? list : [])
+    .filter((x) => x && typeof x === "object")
+    .map((x) => ({
+      id: String(x.id || uid()),
+      label: String(x.label ?? ""),
+      amount: (x.amount === "" || x.amount == null) ? "" : num(x.amount),
+    }));
+  const grabItems = toItems(src.grabItems);
+  if (!grabItems.length && src.grab !== "" && src.grab != null && num(src.grab) !== 0) {
+    grabItems.push({ id: uid(), label: "Grab income", amount: num(src.grab) });
+  }
+  return {
+    maybank: src.maybank === "" || src.maybank == null ? "" : String(src.maybank),
+    grabItems,
+    otherItems: toItems(src.otherItems),
+  };
+}
 
 /* Validate/normalize any saved or imported data into the current shape.
    Older saves are migrated in place (Sayang ticks defaulted, old single
@@ -85,7 +108,7 @@ function sanitizeState(parsed) {
   });
   const clean = {
     startMonth: startCandidates.sort()[0],
-    salary: { maybank: "", grab: "", ...(parsed.salary || {}) },
+    salary: normalizeSalary(parsed.salary),
     commitments: parsed.commitments.filter((c) => c && typeof c === "object").map((c) => ({
       id: String(c.id || uid()),
       name: String(c.name ?? ""),
@@ -150,7 +173,8 @@ let editingClaimId = null;
 
 const $ = (id) => document.getElementById(id);
 const els = {
-  month: $("monthPicker"), salaryMaybank: $("salaryMaybank"), salaryGrab: $("salaryGrab"),
+  month: $("monthPicker"), salaryMaybank: $("salaryMaybank"),
+  grabList: $("grabList"), otherList: $("otherList"),
   commitBody: $("commitBody"), expenseList: $("expenseList"), expenseEmpty: $("expenseEmpty"),
   form: $("expenseForm"), expDate: $("expDate"),
   debtForm: $("debtForm"), debtList: $("debtList"), debtEmpty: $("debtEmpty"),
@@ -212,6 +236,15 @@ function setPaidForMonth(c, ym, checked) {
   else delete c.paidMonths[ym];
 }
 
+/* Salary entry lists: Grab and Other Sources each hold any number of amounts;
+   every card sums its own entries and both roll into the monthly salary. */
+function sumSalaryItems(list) {
+  return (Array.isArray(list) ? list : []).reduce((a, x) => a + num(x.amount), 0);
+}
+function salaryItemsTotal() {
+  return sumSalaryItems(state.salary.grabItems) + sumSalaryItems(state.salary.otherItems);
+}
+
 /* Balance brought forward from months before targetYm.
    Expenses do NOT bring forward (they only affect their own month's balance).
    What brings forward is each earlier month's (salary − paid commitments),
@@ -225,7 +258,7 @@ function computeCarryForward(targetYm) {
   state.expenses.forEach((e) => consider(String(e.date || "").slice(0, 7)));
   state.commitments.forEach((c) => Object.keys(c.paidMonths || {}).forEach(consider));
   state.debts.forEach((x) => consider(x.createdMonth));
-  const salary = num(state.salary.maybank) + num(state.salary.grab);
+  const salary = num(state.salary.maybank) + salaryItemsTotal();
   let carry = 0;
   let ym = start;
   for (let i = 0; ym < targetYm && i < 240; i++) {
@@ -250,7 +283,7 @@ function totals() {
   const unpaidTotal = commitmentTotal - paidTotal;
   const sayangItems = state.commitments.filter((c) => c.toSayang);
   const sayangTotal = sayangItems.reduce((a, c) => a + num(c.amount), 0);
-  const salaryTotal = num(state.salary.maybank) + num(state.salary.grab);
+  const salaryTotal = num(state.salary.maybank) + salaryItemsTotal();
   const monthExpenses = expensesForMonth(ym);
   const expenseTotal = monthExpenses.reduce((a, e) => a + num(e.amount), 0);
   const monthClaims = claimsForMonth(ym);
@@ -408,13 +441,32 @@ function renderDebts() {
   els.debtEmpty.style.display = sorted.length ? "none" : "";
 }
 
+/* ---------- render: salary entry lists (Grab + Other Sources multi-add) ---------- */
+function renderSalaryItems() {
+  const render = (kind, title, list, emptyText) => {
+    const wrap = $(kind + "List");
+    if (!list.length) {
+      wrap.innerHTML = `<p class="empty-state salary-empty">${emptyText}</p>`;
+    } else {
+      wrap.innerHTML = list.map((x) => `
+        <div class="salary-item" data-id="${x.id}">
+          <div class="salary-item-title">${esc(x.label || "—")}<strong>${fmt(num(x.amount))}</strong></div>
+          <button type="button" class="small-btn del" data-action="delete" title="Delete" aria-label="Delete ${esc(x.label || "entry")}">Delete</button>
+        </div>`).join("");
+    }
+    $(kind + "Total").textContent = `Total ${title}: ${fmt(sumSalaryItems(list))}`;
+  };
+  render("grab", "Grab", state.salary.grabItems, "No Grab income added yet — add each earning above and it is summed into your salary.");
+  render("other", "Other Sources", state.salary.otherItems, "No other income yet — add freelance, a bonus or any side income above.");
+}
+
 /* ---------- render: all derived numbers ---------- */
 function renderSummary() {
   const t = totals();
   const monthLabel = monthName(els.month.value);
 
   $("kpiSalary").textContent = fmt(t.salaryTotal);
-  $("kpiSalaryNote").textContent = `Maybank ${fmt(num(state.salary.maybank))} + Grab ${fmt(num(state.salary.grab))}`;
+  $("kpiSalaryNote").textContent = `Maybank ${fmt(num(state.salary.maybank))} + Grab ${fmt(sumSalaryItems(state.salary.grabItems))} + Other ${fmt(sumSalaryItems(state.salary.otherItems))}`;
   $("kpiCommitments").textContent = fmt(t.commitmentTotal);
   $("kpiCommitmentsNote").textContent = `${state.commitments.length} items · ${t.paidCount} paid (${fmt(t.paidTotal)}) · still to pay ${fmt(t.unpaidTotal)}`;
   $("kpiExpenses").textContent = fmt(t.expenseTotal);
@@ -443,7 +495,7 @@ function renderSummary() {
   $("allocLeftPct").textContent = Math.round((allocDenom > 0 ? Math.min(100, Math.max(0, t.balance / allocDenom * 100)) : 100)) + "%";
   $("allocText").textContent = (t.salaryTotal > 0 || t.carryForward !== 0)
     ? `${t.carryForward !== 0 ? `Brought forward ${fmt(t.carryForward)} + ` : ""}Salary ${fmt(t.salaryTotal)} − Paid commitments ${fmt(t.paidTotal)} − Expenses (${monthLabel}) ${fmt(t.expenseTotal)}${t.claimTotal > 0 ? ` − Total - Credit Card ${fmt(t.claimTotal)}` : ""} = ${fmt(t.balance)} left`
-    : "Enter your Maybank / Grab salary below to see the breakdown";
+    : "Enter your salary below to see the breakdown";
 
   $("salaryTotal").textContent = fmt(t.salaryTotal);
   $("afterCommitmentsHint").innerHTML = `Paid in ${monthLabel}: <b>${fmt(t.paidTotal)}</b> · Still to pay: <b>${fmt(t.unpaidTotal)}</b>${t.carryForward !== 0 ? ` · Brought forward: <b>${fmt(t.carryForward)}</b>` : ""} · Balance left: <b>${fmt(t.balance)}</b>. Ticking <b>Paid</b> on a row deducts it immediately.`;
@@ -485,8 +537,40 @@ function monthName(ym) {
 }
 
 /* ---------- salary inputs ---------- */
-[["salaryMaybank", "maybank"], ["salaryGrab", "grab"]].forEach(([id, key]) => {
-  $(id).addEventListener("input", (e) => { state.salary[key] = e.target.value; save(); renderSummary(); });
+$("salaryMaybank").addEventListener("input", (e) => { state.salary.maybank = e.target.value; save(); renderSummary(); });
+
+/* Grab and Other Sources: add as many amounts as you like — each card sums its
+   own entries and both totals feed into Total Salary. */
+function addSalaryEntry(kind, labelId, amountId, fallbackLabel) {
+  const label = $(labelId).value.trim();
+  const amount = num($(amountId).value);
+  if (amount <= 0) { alert("Please enter an amount above RM 0."); $(amountId).focus(); return; }
+  const list = kind === "grab" ? state.salary.grabItems : state.salary.otherItems;
+  list.push({ id: uid(), label: label || fallbackLabel, amount });
+  $(labelId).value = "";
+  $(amountId).value = "";
+  save(); renderSalaryItems(); renderSummary();
+  $(amountId).focus();
+}
+$("addGrabBtn").addEventListener("click", () => addSalaryEntry("grab", "grabLabel", "grabAmount", "Grab income"));
+$("addOtherBtn").addEventListener("click", () => addSalaryEntry("other", "otherLabel", "otherAmount", "Other income"));
+
+// Enter in either field adds the entry
+[["grabLabel", "addGrabBtn"], ["grabAmount", "addGrabBtn"], ["otherLabel", "addOtherBtn"], ["otherAmount", "addOtherBtn"]].forEach(([inputId, btnId]) => {
+  $(inputId).addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    $(btnId).click();
+  });
+});
+
+[["grabList", "grabItems"], ["otherList", "otherItems"]].forEach(([listId, key]) => {
+  $(listId).addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-action=\"delete\"]"); if (!btn) return;
+    const item = btn.closest(".salary-item"); if (!item) return;
+    state.salary[key] = state.salary[key].filter((x) => x.id !== item.dataset.id);
+    save(); renderSalaryItems(); renderSummary();
+  });
 });
 
 /* ---------- commitments: paid tick works directly; everything else needs Edit + Save ---------- */
@@ -766,7 +850,10 @@ $("exportBtn").addEventListener("click", () => {
   const lines = [
     "MONTHLY COMMITMENTS (" + monthName(els.month.value) + ")",
     `Salary - Maybank,${num(state.salary.maybank).toFixed(2)}`,
-    `Salary - Grab,${num(state.salary.grab).toFixed(2)}`,
+    ...state.salary.grabItems.map((x, i) => `${escCsv(`Salary - Grab ${i + 1}${x.label ? ` (${x.label})` : ""}`)},${num(x.amount).toFixed(2)}`),
+    `Salary - Grab total,${sumSalaryItems(state.salary.grabItems).toFixed(2)}`,
+    ...state.salary.otherItems.map((x, i) => `${escCsv(`Salary - Other Source ${i + 1}${x.label ? ` (${x.label})` : ""}`)},${num(x.amount).toFixed(2)}`),
+    `Salary - Other Sources total,${sumSalaryItems(state.salary.otherItems).toFixed(2)}`,
     `Total Salary,${t.salaryTotal.toFixed(2)}`,
     "",
     "No.,Purpose,Amount (RM),Remark,Duration,End Date,Paid,To Sayang",
@@ -865,9 +952,9 @@ function init(keepMonth = true) {
     els.month.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   }
   els.salaryMaybank.value = state.salary.maybank ?? "";
-  els.salaryGrab.value = state.salary.grab ?? "";
   els.expDate.value = todayISO();
   els.clDate.value = todayISO();
+  renderSalaryItems();
   renderCommitments();
   renderClaims();
   renderDebts();

@@ -1,7 +1,7 @@
 # Monthly Commitments — Dashboard
 
 A personal dashboard that replaces the spreadsheet with a live view of your money:
-**Brought-forward leftover + Salary (Maybank + Grab) − Paid commitments − Purchases = Balance left.**
+**Brought-forward leftover + Salary (Maybank + Grab entries + Other Sources entries) − Paid commitments − Purchases = Balance left.**
 Ticking a commitment's **Paid** box (per month) deducts it from the balance.
 Bring-forward rules: each earlier month's (salary − paid commitments) is brought
 forward, but **expenses do not bring forward** (they only affect their own
@@ -14,8 +14,12 @@ browser's `localStorage`.
 
 ## Features
 
-- **Monthly Salary** — editable amounts for **Maybank** and **Grab**.
-  Their total is your monthly income and automatically deducts everything below.
+- **Monthly Salary** — editable amount for **Maybank**, plus **Grab** and **Other Sources**
+  cards where you can **add as many amounts as you like** (each with an optional label).
+  Each card sums its own entries, and Maybank + Grab total + Other Sources total is your
+  monthly income, which automatically deducts everything below. Entries can be deleted
+  individually and save automatically with the rest of your data. An older save that had a
+  single Grab amount is migrated into one Grab entry automatically.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).

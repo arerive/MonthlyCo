@@ -78,13 +78,22 @@ main.wrap{padding-top:20px;padding-bottom:8px}
 .badge{font-size:11px;background:var(--gold);color:#111;border-radius:99px;padding:2px 9px;vertical-align:middle;text-transform:uppercase;letter-spacing:.04em}
 
 /* Salary */
-.salary-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.salary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
 .salary-card{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--radius);padding:16px}
 .salary-name{margin:0 0 14px;font-size:18px;font-weight:800}
 .maybank-card .salary-name{color:var(--maybank)}
 .grab-card .salary-name{color:#3ddc84}
+.other-card .salary-name{color:#60a5fa}
 .maybank-card .field input{border-color:#6b5600}
 .grab-card .field input{border-color:#0b5c2e}
+.other-card .field input{border-color:#1e3a5f}
+.salary-card .btn-row{margin-bottom:2px}
+.salary-items{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.salary-item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0d0d0d;border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+.salary-item-title{font-size:13.5px;font-weight:600;min-width:0;word-break:break-word}
+.salary-item-title strong{color:var(--gold);font-variant-numeric:tabular-nums;margin-left:6px}
+.salary-empty{margin:0;padding:12px 14px;font-size:12.5px;text-align:left}
+#grabTotal,#otherTotal{margin:12px 0 0;font-size:13.5px;font-weight:800;color:var(--gold)}
 
 /* Chips */
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
-<meta name="description" content="Track monthly commitments, salary from Maybank & Grab, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=15">
+<meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
+<link rel="stylesheet" href="styles.css?v=16">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -38,7 +38,7 @@
     <article class="kpi">
       <span class="kpi-label">💰 Total Salary / month</span>
       <strong class="kpi-value" id="kpiSalary">RM 0.00</strong>
-      <span class="kpi-note" id="kpiSalaryNote">Maybank + Grab</span>
+      <span class="kpi-note" id="kpiSalaryNote">Maybank + Grab + Other Sources</span>
     </article>
     <article class="kpi">
       <span class="kpi-label">🧾 Total Commitments <em>(auto-sum)</em></span>
@@ -79,7 +79,7 @@
     <div class="panel-head">
       <div>
         <h2 id="salaryTitle">Monthly Salary</h2>
-        <p>Your income sources. This total automatically deducts your commitments &amp; expenses above.</p>
+        <p>Add your Maybank salary, then as many <b>Grab</b> and <b>Other Sources</b> amounts as you like — every card sums its own entries and everything rolls into your <b>Total Salary</b>, which automatically deducts your commitments &amp; expenses above.</p>
       </div>
       <div class="salary-total">
         <span>Total Salary</span>
@@ -99,14 +99,44 @@
         <p class="field-note">Main bank account — commitments &amp; bills are deducted from here.</p>
       </article>
 
-      <!-- Grab -->
+      <!-- Grab: add as many amounts as you like -->
       <article class="salary-card grab-card">
         <h3 class="salary-name">Grab</h3>
-        <label class="field">
-          <span>Grab income (RM / month)</span>
-          <input type="number" id="salaryGrab" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 1200.00">
-        </label>
-        <p class="field-note">Side income from Grab — fares / incentives you earned this month.</p>
+        <div class="field-row">
+          <label class="field">
+            <span>Label <em>(optional)</em></span>
+            <input type="text" id="grabLabel" placeholder="e.g. Week 1 fares" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Amount (RM) *</span>
+            <input type="number" id="grabAmount" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-gold" id="addGrabBtn" type="button">+ Add Grab income</button>
+        </div>
+        <div class="salary-items" id="grabList"></div>
+        <p class="field-note" id="grabTotal">Total Grab: RM 0.00</p>
+      </article>
+
+      <!-- Other Sources: same multi-add feature as Grab -->
+      <article class="salary-card other-card">
+        <h3 class="salary-name">Other Sources</h3>
+        <div class="field-row">
+          <label class="field">
+            <span>Source / label <em>(optional)</em></span>
+            <input type="text" id="otherLabel" placeholder="e.g. Freelance, bonus…" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Amount (RM) *</span>
+            <input type="number" id="otherAmount" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-gold" id="addOtherBtn" type="button">+ Add other income</button>
+        </div>
+        <div class="salary-items" id="otherList"></div>
+        <p class="field-note" id="otherTotal">Total Other Sources: RM 0.00</p>
       </article>
 
     </div>
@@ -356,6 +386,6 @@
 
 </main>
 
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
