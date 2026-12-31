@@ -345,7 +345,10 @@ function salaryForMonth(ym) {
    minus any debt that was created in an earlier month and is still unpaid —
    unpaid debt keeps being brought forward every month until it is Paid. */
 function computeCarryForward(targetYm) {
-  if (!MONTH_KEY_RE.test(targetYm || "")) return 0;
+  return computeCarryComponents(targetYm).total;
+}
+function computeCarryComponents(targetYm) {
+  if (!MONTH_KEY_RE.test(targetYm || "")) return { salaryPaid: 0, debt: 0, total: 0 };
   let start = targetYm;
   const consider = (k) => { if (MONTH_KEY_RE.test(k || "") && k < start) start = k; };
   consider(state.startMonth);
@@ -366,19 +369,19 @@ function computeCarryForward(targetYm) {
     carry += salaryForMonth(ym) - paid;
     ym = addMonth(ym, 1);
   }
-  return carry - debtBroughtForward(targetYm);
+  const debt = debtBroughtForward(targetYm);
+  return { salaryPaid: carry, debt, total: carry - debt };
 }
 
-/* Debt payments are expenses titled "Debt settled: <debt title>". Unlike normal
-   expenses (this month only), a debt payment is money actually handed over, so:
-   - settlements from earlier months stay deducted in the carry-forward, and
-   - in the payment month itself the amount paid is ALSO counted on top of the
-     still-unpaid debt reservation for debts created before that month.
-   That second part is what makes Balance Left visibly drop by the amount paid
-   when you press Paid on an older debt: without it, deleting/reducing the debt
-   would raise the carry-forward by exactly the new settlement expense and the
-   balance would not move at all (and the payment would vanish next month,
-   because normal expenses do not carry forward). */
+/* Debt payments are expenses titled "Debt settled: <debt title>" and, like other
+   expenses, they affect only the month they are paid in. In that payment month,
+   however, a payment on a debt created BEFORE the month is counted on top of the
+   still-unpaid debt reservation for that month. That makes Balance Left visibly
+   drop by the amount paid when you press Paid on an older debt: without it,
+   deleting/reducing the debt would raise the carry-forward by exactly the new
+   settlement expense and the balance would not move at all. In later months only
+   the remaining unpaid amount is brought forward, so a clean month with no
+   unpaid debt and no earlier paid commitments shows Balance Left = Total Salary. */
 function isDebtSettlement(e) {
   return String((e && e.title) || "").startsWith("Debt settled:");
 }
@@ -392,16 +395,13 @@ function debtBroughtForward(targetYm) {
   const remaining = state.debts
     .filter((x) => !x.createdMonth || x.createdMonth < targetYm)
     .reduce((a, x) => a + num(x.amount), 0);
-  let paidBefore = 0;
   let paidThisMonthOnOlderDebt = 0;
   state.expenses.forEach((e) => {
     if (!isDebtSettlement(e)) return;
     const m = String(e.date || "").slice(0, 7);
-    if (!MONTH_KEY_RE.test(m)) return;
-    if (m < targetYm) paidBefore += num(e.amount);
-    else if (m === targetYm && settlementCreatedBefore(e, targetYm)) paidThisMonthOnOlderDebt += num(e.amount);
+    if (m === targetYm && settlementCreatedBefore(e, targetYm)) paidThisMonthOnOlderDebt += num(e.amount);
   });
-  return remaining + paidBefore + paidThisMonthOnOlderDebt;
+  return remaining + paidThisMonthOnOlderDebt;
 }
 
 function totals() {
@@ -421,14 +421,15 @@ function totals() {
   const expenseTotal = monthExpenses.reduce((a, e) => a + num(e.amount), 0);
   const monthClaims = claimsForMonth(ym);
   const claimTotal = monthClaims.reduce((a, e) => a + num(e.amount), 0);
-  const carryForward = computeCarryForward(ym);
+  const carryParts = computeCarryComponents(ym);
+  const carryForward = carryParts.total;
   // Balance Left deducts only PAID commitments (tick Paid to deduct) + this month's expenses
   // + this month's Total - Credit Card (claims count only in their own month — no carry-forward),
   // plus whatever was left over from previous months brought forward.
   const balance = carryForward + salaryTotal - paidTotal - expenseTotal - claimTotal;
   return {
     ym, deductibleCount: deductibleCommitments.length, commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
-    sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, claimTotal, monthClaims, carryForward,
+    sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, claimTotal, monthClaims, carryForward, carrySalaryPaid: carryParts.salaryPaid, debtBroughtForwardAmt: carryParts.debt,
     balance,
     afterCommitments: salaryTotal - paidTotal,
   };
@@ -607,6 +608,10 @@ function renderSummary() {
   $("kpiCommitments").textContent = fmt(t.commitmentTotal);
   $("kpiExpenses").textContent = fmt(t.expenseTotal);
   $("kpiBalance").textContent = fmt(t.balance);
+  $("kpiBalanceNote").textContent = t.carryForward !== 0 ? `Includes ${fmt(t.carryForward)} brought forward` : "";
+  $("balanceCard").title = t.carryForward !== 0
+    ? `Brought forward breakdown — previous months (salary − paid commitments): ${fmt(t.carrySalaryPaid)}; debts brought forward: ${fmt(-t.debtBroughtForwardAmt)}`
+    : "";
   $("balanceCard").classList.toggle("positive", t.balance >= 0 && (t.salaryTotal > 0 || t.carryForward > 0));
   $("balanceCard").classList.toggle("negative", t.balance < 0);
 

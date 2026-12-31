@@ -67,9 +67,12 @@ GitHub (see below) so the same data appears on every device.
   records that part the same way (deducted this month) and leaves the remainder on
   the card as the amount still owed. The amount paid is deducted from Balance Left
   in the month you pay it — even when the debt was created in an earlier month and
-  was already being brought forward — and it **stays deducted in later months**
-  (debt payments carry forward, unlike normal expenses, which only affect their
-  own month). Until then, an unpaid debt is brought forward: it deducts from each
+  was already being brought forward — and, like other expenses, it affects only
+  that month; in later months only the remaining unpaid amount is brought forward.
+  The Balance Left card shows any brought-forward amount (hover it for the
+  breakdown: previous months' salary − paid commitments, and debts brought
+  forward), so a month with no payments, expenses or brought-forward debt shows
+  Balance Left exactly equal to Total Salary. Until then, an unpaid debt is brought forward: it deducts from each
   later month's brought-forward balance. Debts are edited with the **Edit** button.
 - **Balance Left KPI + salary allocation bar** — always shows
   `Brought forward + Salary − Paid commitments − Expenses − Total - Credit Card`, turning red if you overspend.
