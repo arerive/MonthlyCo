@@ -1,7 +1,7 @@
 # Monthly Commitments — Dashboard
 
 A personal dashboard that replaces the spreadsheet with a live view of your money:
-**Brought-forward leftover + Salary (Maybank + Grab) − Paid commitments − Purchases = Balance left.**
+**Brought-forward leftover + Salary (Maybank + Grab entries + Other Sources entries) − Paid commitments − Purchases = Balance left.**
 Ticking a commitment's **Paid** box (per month) deducts it from the balance.
 Bring-forward rules: each earlier month's (salary − paid commitments) is brought
 forward, but **expenses do not bring forward** (they only affect their own
@@ -14,8 +14,17 @@ browser's `localStorage`.
 
 ## Features
 
-- **Monthly Salary** — editable amounts for **Maybank** and **Grab**.
-  Their total is your monthly income and automatically deducts everything below.
+- **Monthly Salary** — **Maybank** stays a single repeating monthly amount, untouched.
+  **Grab** and **Other Sources** are multi-add cards: type a label (optional) + amount and
+  press **Add** as many times as you like. Each card sums its own entries, and
+  **Maybank + Grab total + Other Sources total = Total Salary**, which automatically
+  deducts everything below.
+  **History is kept per month:** every entry is stamped with the month selected at the top,
+  so each month keeps its own list and total — use the month picker to review any past
+  month. Entries are deleted individually, save automatically, and CSV export includes an
+  **Income History** section listing every entry with its month. An older save that had one
+  repeating Grab amount is expanded into one entry per tracked month, so past months keep
+  exactly the salary (and brought-forward balance) they had before.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
