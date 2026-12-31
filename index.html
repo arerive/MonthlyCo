@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=23">
+<link rel="stylesheet" href="styles.css?v=24">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -23,8 +23,8 @@
       <div class="btn-row">
         <button class="btn btn-ghost" id="saveBtn" type="button" title="Save on this device and sync to GitHub (Ctrl+S)">Save</button>
         <button class="btn btn-ghost" id="githubSyncBtn" type="button" title="Connect a GitHub token to sync this data across devices">GitHub Sync</button>
-        <button class="btn btn-ghost" id="exportDataBtn" type="button" title="Download all your data as a file you can import on another device">↓ Export Data</button>
-        <button class="btn btn-ghost" id="importDataBtn" type="button" title="Load data previously exported on another device">↑ Import Data</button>
+        <button class="btn btn-ghost" id="exportDataBtn" type="button" title="Download all your data as a file you can import on another device">Export Data</button>
+        <button class="btn btn-ghost" id="importDataBtn" type="button" title="Load data previously exported on another device">Import Data</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <button class="btn btn-ghost danger-ghost" id="resetBtn" type="button">Reset data</button>
       </div>
@@ -366,12 +366,12 @@
     <p class="sync-msg" id="syncMsg" role="status"></p>
     <div class="btn-row sync-actions">
       <button class="btn btn-gold" id="syncConnectBtn" type="button">Connect</button>
-      <button class="btn btn-ghost" id="syncLoadBtn" type="button">↓ Load from GitHub</button>
+      <button class="btn btn-ghost" id="syncLoadBtn" type="button">Load from GitHub</button>
       <button class="btn btn-ghost danger-ghost" id="syncDisconnectBtn" type="button" hidden>Disconnect</button>
       <button class="btn btn-ghost" id="syncCloseBtn" type="button">Close</button>
     </div>
   </dialog>
 
-<script src="app.js?v=23"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
