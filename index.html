@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -21,12 +21,15 @@
         <input type="month" id="monthPicker">
       </label>
       <div class="btn-row">
+        <button class="btn btn-gold" id="saveBtn" type="button" title="Save on this device and sync to GitHub (Ctrl+S)">💾 Save</button>
+        <button class="btn btn-ghost" id="githubSyncBtn" type="button" title="Connect a GitHub token to sync this data across devices">☁ GitHub Sync</button>
         <button class="btn btn-ghost" id="exportDataBtn" type="button" title="Download all your data as a file you can import on another device">↓ Export Data</button>
         <button class="btn btn-ghost" id="importDataBtn" type="button" title="Load data previously exported on another device">↑ Import Data</button>
         <input type="file" id="importFile" accept="application/json,.json" hidden>
         <button class="btn btn-ghost" id="exportBtn" type="button">↓ Export CSV</button>
         <button class="btn btn-ghost danger-ghost" id="resetBtn" type="button">Reset data</button>
       </div>
+      <span class="sync-status" id="syncStatus" role="status"></span>
     </div>
   </div>
 </header>
@@ -38,29 +41,24 @@
     <article class="kpi">
       <span class="kpi-label">💰 Total Salary / month</span>
       <strong class="kpi-value" id="kpiSalary">RM 0.00</strong>
-      <span class="kpi-note" id="kpiSalaryNote">Maybank + Grab + Other Sources</span>
     </article>
     <article class="kpi">
       <span class="kpi-label">🧾 Total Commitments <em>(auto-sum)</em></span>
       <strong class="kpi-value" id="kpiCommitments">RM 0.00</strong>
-      <span class="kpi-note" id="kpiCommitmentsNote">0 items</span>
     </article>
     <article class="kpi">
       <span class="kpi-label">🛒 Expenses this month</span>
       <strong class="kpi-value" id="kpiExpenses">RM 0.00</strong>
-      <span class="kpi-note" id="kpiExpensesNote">No purchases added yet</span>
     </article>
     <article class="kpi kpi-balance" id="balanceCard">
       <span class="kpi-label">⚖️ Balance Left</span>
       <strong class="kpi-value" id="kpiBalance">RM 0.00</strong>
-      <span class="kpi-note" id="kpiBalanceNote">Salary − Commitments − Expenses</span>
     </article>
   </section>
 
   <section class="allocation" aria-label="Salary allocation">
     <div class="alloc-head">
       <span>Where your salary goes</span>
-      <span id="allocText">Enter your salary to see the breakdown</span>
     </div>
     <div class="alloc-bar" role="img" aria-label="Salary allocation bar">
       <div class="alloc-seg commit" id="allocCommit" style="width:0%"></div>
@@ -77,10 +75,7 @@
   <!-- ===== SALARY ===== -->
   <section class="panel" aria-labelledby="salaryTitle">
     <div class="panel-head">
-      <div>
-        <h2 id="salaryTitle">Monthly Salary</h2>
-        <p><b>Maybank</b> stays one repeating monthly amount. <b>Grab</b> and <b>Other Sources</b> take as many entries as you like — each one is saved to the month selected at the top, so every month keeps its own income history. Every card sums its own entries, and Maybank + Grab + Other Sources is your <b>Total Salary</b>, which automatically deducts your commitments &amp; expenses above.</p>
-      </div>
+      <h2 id="salaryTitle">Monthly Salary</h2>
       <div class="salary-total">
         <span id="salaryTotalLabel">Total Salary</span>
         <strong id="salaryTotal">RM 0.00</strong>
@@ -96,12 +91,11 @@
           <span>Salary paid into Maybank (RM / month)</span>
           <input type="number" id="salaryMaybank" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 4500.00">
         </label>
-        <p class="field-note">Main bank account — commitments &amp; bills are deducted from here.</p>
       </article>
 
       <!-- Grab: add as many amounts as you like (kept per month as history) -->
       <article class="salary-card grab-card">
-        <h3 class="salary-name">Grab <span class="salary-month" id="grabMonth">this month</span></h3>
+        <h3 class="salary-name">Grab</h3>
         <label class="field">
           <span>Amount (RM) *</span>
           <input type="number" id="grabAmount" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 800.00">
@@ -109,14 +103,13 @@
         <div class="btn-row">
           <button class="btn btn-gold" id="addGrabBtn" type="button">+ Add Grab income</button>
         </div>
-        <p class="field-note">Key in each fare / incentive amount and press Add — every entry is kept for the month selected at the top, so the list stays your income history.</p>
         <div class="salary-items" id="grabList"></div>
         <p class="field-note salary-card-total" id="grabTotal">Total Grab: RM 0.00</p>
       </article>
 
       <!-- Other Sources: same multi-add feature as Grab (kept per month as history) -->
       <article class="salary-card other-card">
-        <h3 class="salary-name">Other Sources <span class="salary-month" id="otherMonth">this month</span></h3>
+        <h3 class="salary-name">Other Sources</h3>
         <label class="field">
           <span>Amount (RM) *</span>
           <input type="number" id="otherAmount" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 500.00">
@@ -124,22 +117,17 @@
         <div class="btn-row">
           <button class="btn btn-gold" id="addOtherBtn" type="button">+ Add other income</button>
         </div>
-        <p class="field-note">Bonus, refund, freelance — key in each amount and press Add. Like Grab, every entry belongs to the month selected at the top and stays in your history.</p>
         <div class="salary-items" id="otherList"></div>
         <p class="field-note salary-card-total" id="otherTotal">Total Other Sources: RM 0.00</p>
       </article>
 
     </div>
-    <p class="hint" id="afterCommitmentsHint">After commitments only: <b>RM 0.00</b> — expenses you add below will reduce this further.</p>
   </section>
 
   <!-- ===== COMMITMENTS ===== -->
   <section class="panel" aria-labelledby="commitTitle">
     <div class="panel-head">
-      <div>
-        <h2 id="commitTitle">Monthly Commitments</h2>
-        <p>Click the pencil icon on a row to change its purpose, amount, Fixed/Unfixed or duration, then press Save. Add an end date under Duration and it auto-counts down. Totals update automatically.</p>
-      </div>
+      <h2 id="commitTitle">Monthly Commitments</h2>
       <button class="btn btn-gold" id="addCommitmentBtn" type="button">+ Add Commitment</button>
     </div>
 
@@ -174,10 +162,7 @@
   <!-- ===== EXPENSES ===== -->
   <section class="panel" aria-labelledby="expenseTitle">
     <div class="panel-head">
-      <div>
-        <h2 id="expenseTitle">My Expenses <span class="badge">add when you purchase</span></h2>
-        <p>Every purchase you add here is deducted from your balance instantly, so the “Balance Left” above is always real.</p>
-      </div>
+      <h2 id="expenseTitle">My Expenses</h2>
       <div class="salary-total">
         <span id="expenseMonthLabel">Expenses this month</span>
         <strong id="expenseTotalSide">RM 0.00</strong>
@@ -236,7 +221,6 @@
           <button class="btn btn-gold" type="submit" id="expSubmitBtn">Add expense</button>
           <button class="btn btn-ghost" type="button" id="expCancelEdit" hidden>Cancel edit</button>
         </div>
-        <p class="hint" id="balancePreview"></p>
       </form>
 
       <div class="expense-list-wrap">
@@ -245,10 +229,7 @@
           <div class="chips" id="expenseChips"></div>
         </div>
         <div id="expenseList" class="expense-list"></div>
-        <p class="empty-state" id="expenseEmpty">
-          🌱 No expenses yet for this month.<br>
-          When you spend, add it on the left — your balance will drop immediately and you’ll always know what’s left.
-        </p>
+        <p class="empty-state" id="expenseEmpty">🌱 No expenses yet for this month.</p>
       </div>
     </div>
   </section>
@@ -256,9 +237,10 @@
   <!-- ===== MY CLAIM ===== -->
   <section class="panel" aria-labelledby="claimTitle">
     <div class="panel-head">
-      <div>
-        <h2 id="claimTitle">My Claim</h2>
-        <p>Claims you made by credit card (Paid from is always Card). <b>Total - Credit Card</b> deducts from your Balance Left in the claim's month only — claims do not carry forward. If a claim is not paid, tap <b>To Debt</b> to move it to My Debt.</p>
+      <h2 id="claimTitle">My Claim</h2>
+      <div class="salary-total">
+        <span>Total - Credit Card</span>
+        <strong id="claimTotalSide">RM 0.00</strong>
       </div>
     </div>
 
@@ -305,10 +287,7 @@
       <div class="expense-list-wrap">
         <h3 id="claimListTitle">My claims</h3>
         <div id="claimList" class="expense-list"></div>
-        <p class="empty-state" id="claimEmpty">
-          🌱 No claims this month yet.<br>
-          Add a claim on the left — its total deducts from Balance Left this month only.
-        </p>
+        <p class="empty-state" id="claimEmpty">🌱 No claims this month yet.</p>
         <div class="claim-total-row">
           <span>Total - Credit Card</span>
           <span id="claimTotalRow">RM 0.00</span>
@@ -320,10 +299,7 @@
   <!-- ===== DEBT ===== -->
   <section class="panel" aria-labelledby="debtTitle">
     <div class="panel-head">
-      <div>
-        <h2 id="debtTitle">My Debt</h2>
-        <p>What you owe. This card only sums your debts up — it does <b>not</b> deduct from your salary or balance.</p>
-      </div>
+      <h2 id="debtTitle">My Debt</h2>
       <div class="salary-total">
         <span>Total Debt</span>
         <strong id="debtTotalSide">RM 0.00</strong>
@@ -364,18 +340,42 @@
       <div class="expense-list-wrap">
         <h3 id="debtListTitle">My Debt</h3>
         <div id="debtList" class="expense-list"></div>
-        <p class="empty-state" id="debtEmpty">
-          🌱 No debts recorded yet.<br>
-          Add what you owe on the left — the total below only sums up here and will not touch your salary or balance.
-        </p>
+        <p class="empty-state" id="debtEmpty">🌱 No debts recorded yet.</p>
       </div>
     </div>
   </section>
 
-  <p class="footer-note">Maybank salary &amp; commitments repeat every month, while the <b>Grab</b> and <b>Other Sources</b> entries you add are kept for the month you added them — so every month keeps its own income history. Expenses are tracked per month — use the month picker at the top to review past months, and any leftover balance is brought forward to the next month. Claims deduct from Balance Left in their own month only and do not carry forward — tap <b>To Debt</b> on a claim to move an unpaid claim into My Debt. Debts are a running list that only sums up on their card. Your data auto-saves in this browser (localStorage), no account needed — use <b>Export Data / Import Data</b> at the top to carry the same data to another device. <span id="saveStatus" role="status"></span></p>
+  <p class="footer-note">Press <b>Save</b> at the top to sync to GitHub across devices. <span id="saveStatus" role="status"></span></p>
 
 </main>
 
-<script src="app.js?v=18"></script>
+
+  <!-- ===== GITHUB SYNC ===== -->
+  <dialog class="sync-dialog" id="syncDialog" aria-labelledby="syncTitle">
+    <h2 id="syncTitle">☁ Sync across devices (GitHub)</h2>
+    <p class="sync-help">Your data is saved to a private GitHub Gist using your own token. On another device, paste the same token, press <b>Connect</b>, then <b>Load from GitHub</b>.</p>
+    <ol class="sync-steps">
+      <li>Create a token: GitHub → Settings → Developer settings → Personal access tokens → <b>Tokens (classic)</b> — tick only <b>gist</b>. <a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=MontlyCo%20sync" target="_blank" rel="noopener">Create token ↗</a></li>
+      <li>Paste it below and press Connect (the Gist is found automatically).</li>
+      <li>Press the <b>💾 Save</b> button at the top to upload. The token is stored only in this browser — never in your data file.</li>
+    </ol>
+    <label class="field">
+      <span>GitHub token</span>
+      <input type="password" id="syncTokenInput" placeholder="ghp_…" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="field">
+      <span>Gist ID <em>(optional — auto-detected)</em></span>
+      <input type="text" id="syncGistIdInput" placeholder="Leave blank to auto-detect" autocomplete="off" spellcheck="false">
+    </label>
+    <p class="sync-msg" id="syncMsg" role="status"></p>
+    <div class="btn-row sync-actions">
+      <button class="btn btn-gold" id="syncConnectBtn" type="button">Connect</button>
+      <button class="btn btn-ghost" id="syncLoadBtn" type="button">↓ Load from GitHub</button>
+      <button class="btn btn-ghost danger-ghost" id="syncDisconnectBtn" type="button" hidden>Disconnect</button>
+      <button class="btn btn-ghost" id="syncCloseBtn" type="button">Close</button>
+    </div>
+  </dialog>
+
+<script src="app.js?v=19"></script>
 </body>
 </html>

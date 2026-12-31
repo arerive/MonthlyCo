@@ -9,8 +9,9 @@ month), while **unpaid debt does bring forward** — from the month after it was
 created it stays deducted until it is Paid.
 
 Open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server 5173`),
-no build step or account needed. Vanilla HTML/CSS/JS; data auto-saves in your
-browser's `localStorage`.
+no build step needed. Vanilla HTML/CSS/JS; data auto-saves in your
+browser's `localStorage`, and the **💾 Save button at the top** can also sync it to
+GitHub (see below) so the same data appears on every device.
 
 ## Features
 
@@ -44,8 +45,9 @@ browser's `localStorage`.
   the **Edit** button or deleted; totals and per-source breakdowns update instantly.
 - **My Claim** — a card before My Debt for claims paid by **Card** only (title,
   amount, date, category, note) with the same add/edit/delete flow as expenses.
-  Claims are tracked per month like expenses: the gold **Total - Credit Card**
-  row below the list deducts from Balance Left in the claim's month only —
+  Claims are tracked per month like expenses: the **Total - Credit Card** box at
+  the top of the card (like My Debt's Total Debt) and the gold total row below the
+  list both deduct from Balance Left in the claim's month only —
   claims do not carry forward. A **To Debt** button on each claim transfers an
   unpaid claim into My Debt (lender “Card”), where it then carries forward
   until Paid.
@@ -64,7 +66,19 @@ browser's `localStorage`.
   Expenses and claims do not bring forward to the next month; unpaid debt does
   (see above) — transfer an unpaid claim with its **To Debt** button to make it
   carry forward as debt.
+- **💾 Save + GitHub Sync across devices** — press **☁ GitHub Sync** in the header,
+  paste a GitHub **classic personal access token with only the `gist` scope**
+  (the dialog links to GitHub's token page), and press **Connect**. Your data is
+  stored as `montlyco-data.json` inside a private (secret) Gist on your own GitHub
+  account. From then on the gold **💾 Save button at the top** (or `Ctrl+S`) saves
+  on this device *and* uploads to GitHub; a status line next to the buttons shows
+  "Unsaved changes" after you edit and "Synced ✓" after a save. On another
+  device/browser, paste the same token, Connect, then **Load from GitHub** — the
+  sync Gist is auto-detected, so there is no Gist ID to copy (one can be pasted
+  manually if needed). The token is kept only in that browser's `localStorage`
+  (separate from your data, never exported or synced), and **Disconnect** removes
+  it. Later edits do not auto-upload — press Save when you want them synced.
 - **Export CSV**, **Export/Import Data** (a JSON file of everything — import it on
   another device/browser to access the same data there), and **Reset** (back to
-  the original spreadsheet data) in the header. Data auto-saves in the browser;
-  there is no account/login, so use Export/Import to move data between devices.
+  the original spreadsheet data) in the header. Data auto-saves in the browser
+  even without GitHub connected.

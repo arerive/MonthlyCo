@@ -201,8 +201,62 @@ const els = {
 
 function save() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  // Local save is instant, but it now differs from GitHub until the top Save button syncs it.
+  if (syncConfig.token) hasUnsyncedChanges = true;
+  updateSyncStatus();
   const s = $("saveStatus");
   if (s) { s.textContent = "✓ Saved automatically."; clearTimeout(save._t); save._t = setTimeout(() => (s.textContent = ""), 1800); }
+}
+
+/* ---------- GitHub sync config (local only — NEVER part of `state`,
+   never written into the exported/synced data file) ---------- */
+const SYNC_KEY = "montlyco_github_sync_v1";
+const SYNC_GIST_FILE = "montlyco-data.json";
+const SYNC_GIST_DESC = "Monthly Commitments (MontlyCo) sync data";
+function loadSyncConfig() {
+  const empty = { token: "", gistId: "", login: "", lastSyncedAt: "" };
+  try {
+    const raw = localStorage.getItem(SYNC_KEY);
+    if (!raw) return empty;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return empty;
+    return {
+      token: String(parsed.token || ""),
+      gistId: String(parsed.gistId || ""),
+      login: String(parsed.login || ""),
+      lastSyncedAt: String(parsed.lastSyncedAt || ""),
+    };
+  } catch { return empty; }
+}
+let syncConfig = loadSyncConfig();
+let hasUnsyncedChanges = false;
+let syncBusy = false;
+function persistSyncConfig() {
+  try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncConfig)); } catch {}
+}
+function updateSyncStatus() {
+  const el = $("syncStatus");
+  if (!el) return;
+  if (syncBusy) { el.textContent = "☁ Syncing…"; el.className = "sync-status"; return; }
+  if (!syncConfig.token) { el.textContent = ""; el.className = "sync-status"; return; }
+  const who = syncConfig.login ? ` @${syncConfig.login}` : "";
+  if (hasUnsyncedChanges) {
+    el.textContent = `● Unsaved changes${who} — press Save to sync`;
+    el.className = "sync-status dirty";
+  } else if (syncConfig.lastSyncedAt) {
+    const when = new Date(syncConfig.lastSyncedAt);
+    el.textContent = `☁ Synced to GitHub${who} ✓${isNaN(when) ? "" : " " + when.toLocaleString("en-MY")}`;
+    el.className = "sync-status ok";
+  } else {
+    el.textContent = `☁ GitHub connected${who} — press Save to sync`;
+    el.className = "sync-status";
+  }
+}
+function setSyncMessage(msg, isError = false) {
+  const el = $("syncMsg");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.className = "sync-msg" + (isError ? " error" : "");
 }
 
 /* ---------- derived totals ---------- */
@@ -426,6 +480,8 @@ function renderClaims() {
   const monthClaims = claimsForMonth(ym).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const total = monthClaims.reduce((a, c) => a + num(c.amount), 0);
   $("claimTotalRow").textContent = fmt(total);
+  const claimTotalSide = $("claimTotalSide");
+  if (claimTotalSide) claimTotalSide.textContent = fmt(total);
   $("claimListTitle").textContent = `Claims in ${monthName(ym)}`;
   els.claimList.innerHTML = monthClaims.map((e) => `
     <div class="expense-item" data-id="${e.id}">
@@ -471,11 +527,9 @@ function renderDebts() {
 /* ---------- render: salary entry lists (Grab + Other Sources multi-add, per month) ---------- */
 function renderSalaryItems() {
   const ym = els.month.value || currentMonthKey();
-  const label = monthName(ym);
   const render = (kind, title, allItems, emptyText) => {
     const items = salaryItemsForMonth(allItems, ym);
     const wrap = $(kind + "List");
-    $(kind + "Month").textContent = label;
     if (!items.length) {
       wrap.innerHTML = `<p class="empty-state salary-empty">${emptyText}</p>`;
     } else {
@@ -487,12 +541,10 @@ function renderSalaryItems() {
           <button type="button" class="small-btn del" data-action="delete" title="Delete" aria-label="Delete ${fmt(num(x.amount))}">Delete</button>
         </div>`).join("");
     }
-    const history = allItems.filter((x) => x.month <= ym).length;
-    $(kind + "Total").textContent = `Total ${title} — ${label}: ${fmt(sumSalaryItems(items))}`
-      + (history > items.length ? ` (${history} entries in history)` : "");
+    $(kind + "Total").textContent = `Total ${title}: ${fmt(sumSalaryItems(items))}`;
   };
-  render("grab", "Grab", state.salary.grabItems, "No Grab income added for this month yet — add each fare / incentive above, it sums into this month's salary.");
-  render("other", "Other Sources", state.salary.otherItems, "No other income for this month yet — add freelance, a bonus or any side income above.");
+  render("grab", "Grab", state.salary.grabItems, "No Grab income added for this month yet.");
+  render("other", "Other Sources", state.salary.otherItems, "No other income for this month yet.");
 }
 
 /* ---------- render: all derived numbers ---------- */
@@ -501,19 +553,9 @@ function renderSummary() {
   const monthLabel = monthName(els.month.value);
 
   $("kpiSalary").textContent = fmt(t.salaryTotal);
-  $("kpiSalaryNote").textContent = `Maybank ${fmt(num(state.salary.maybank))} + Grab ${fmt(sumSalaryItems(salaryItemsForMonth(state.salary.grabItems, t.ym)))} + Other ${fmt(sumSalaryItems(salaryItemsForMonth(state.salary.otherItems, t.ym)))}`;
   $("kpiCommitments").textContent = fmt(t.commitmentTotal);
-  $("kpiCommitmentsNote").textContent = `${state.commitments.length} items · ${t.paidCount} paid (${fmt(t.paidTotal)}) · still to pay ${fmt(t.unpaidTotal)}`;
   $("kpiExpenses").textContent = fmt(t.expenseTotal);
-  $("kpiExpensesNote").textContent = t.monthExpenses.length
-    ? `${t.monthExpenses.length} purchase(s) in ${monthLabel}`
-    : `No purchases added in ${monthLabel} yet`;
   $("kpiBalance").textContent = fmt(t.balance);
-  $("kpiBalanceNote").textContent = t.carryForward !== 0
-    ? `Includes ${fmt(t.carryForward)} brought forward from previous month(s)`
-    : (t.salaryTotal > 0
-      ? (t.balance >= 0 ? "Positive — you still have this much left 💪" : "Negative — paid commitments + expenses exceed salary ⚠️")
-      : "Enter salary below — ticking Paid deducts from here");
   $("balanceCard").classList.toggle("positive", t.balance >= 0 && (t.salaryTotal > 0 || t.carryForward > 0));
   $("balanceCard").classList.toggle("negative", t.balance < 0);
 
@@ -528,13 +570,9 @@ function renderSummary() {
   $("allocExpensePct").textContent = Math.round((t.salaryTotal ? t.expenseTotal / t.salaryTotal * 100 : 0)) + "%";
   const allocDenom = t.salaryTotal + t.carryForward;
   $("allocLeftPct").textContent = Math.round((allocDenom > 0 ? Math.min(100, Math.max(0, t.balance / allocDenom * 100)) : 100)) + "%";
-  $("allocText").textContent = (t.salaryTotal > 0 || t.carryForward !== 0)
-    ? `${t.carryForward !== 0 ? `Brought forward ${fmt(t.carryForward)} + ` : ""}Salary ${fmt(t.salaryTotal)} − Paid commitments ${fmt(t.paidTotal)} − Expenses (${monthLabel}) ${fmt(t.expenseTotal)}${t.claimTotal > 0 ? ` − Total - Credit Card ${fmt(t.claimTotal)}` : ""} = ${fmt(t.balance)} left`
-    : "Enter your salary below to see the breakdown";
 
   $("salaryTotal").textContent = fmt(t.salaryTotal);
   $("salaryTotalLabel").textContent = `Total Salary — ${monthLabel}`;
-  $("afterCommitmentsHint").innerHTML = `Paid in ${monthLabel}: <b>${fmt(t.paidTotal)}</b> · Still to pay: <b>${fmt(t.unpaidTotal)}</b>${t.carryForward !== 0 ? ` · Brought forward: <b>${fmt(t.carryForward)}</b>` : ""} · Balance left: <b>${fmt(t.balance)}</b>. Ticking <b>Paid</b> on a row deducts it immediately.`;
 
   $("tfootTotal").textContent = fmt(t.commitmentTotal);
   // Total Transfer — Sayang is auto-summed from Sayang-ticked rows (not editable itself)
@@ -555,13 +593,6 @@ function renderSummary() {
   $("expenseMonthLabel").textContent = `Expenses — ${monthLabel}`;
   $("expenseListTitle").textContent = `Purchases in ${monthLabel}`;
 
-  // Live preview inside the add-expense form
-  const previewAmt = num($("expAmount").value);
-  $("balancePreview").innerHTML = t.salaryTotal > 0
-    ? (previewAmt > 0
-        ? `If you add <b>${fmt(previewAmt)}</b>, balance left will become <b>${fmt(t.balance - previewAmt)}</b>.`
-        : `Current balance left: <b>${fmt(t.balance)}</b>`)
-    : "Tip: fill in your salary above first, then every purchase updates your balance automatically.";
 
   renderExpenses(t.monthExpenses);
 }
@@ -985,6 +1016,245 @@ $("resetBtn").addEventListener("click", () => {
   save(); init(false);
 });
 
+/* ---------- GitHub sync (private Gist via the user's own token) ----------
+   The whole dashboard state is stored as montlyco-data.json inside one secret
+   Gist. Save (top button) uploads it; Load downloads it on another device.
+   The token lives only in syncConfig (separate localStorage key). */
+function syncPayload() {
+  return { app: "montlyco-dashboard", version: 1, exportedAt: new Date().toISOString(), data: state };
+}
+
+async function githubApi(path, { method = "GET", body } = {}) {
+  const res = await fetch(`https://api.github.com${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${syncConfig.token}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) {
+    let msg = `GitHub API ${res.status}`;
+    try { const j = await res.json(); if (j && j.message) msg += `: ${j.message}`; } catch {}
+    throw new Error(msg);
+  }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+/* Find this dashboard's Gist: the saved ID first, otherwise search the user's
+   own gists for our sync file (newest updated wins) so a fresh device only
+   needs the token — no Gist ID to copy across. */
+async function findSyncGist() {
+  if (syncConfig.gistId) {
+    try {
+      const g = await githubApi(`/gists/${encodeURIComponent(syncConfig.gistId)}`);
+      if (g && g.files && g.files[SYNC_GIST_FILE]) return g;
+    } catch (e) {
+      if (/404/.test(e.message)) syncConfig.gistId = "";
+      else throw e;
+    }
+  }
+  const matches = [];
+  for (let page = 1; page <= 3; page++) {
+    const list = await githubApi(`/gists?per_page=100&page=${page}`);
+    if (!Array.isArray(list) || !list.length) break;
+    list.forEach((g) => {
+      if (g.files && g.files[SYNC_GIST_FILE]) matches.push(g);
+    });
+    if (list.length < 100) break;
+  }
+  matches.sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
+  if (matches.length) { syncConfig.gistId = matches[0].id; persistSyncConfig(); }
+  return matches[0] || null;
+}
+
+async function verifyGitHubToken() {
+  const user = await githubApi("/user");
+  syncConfig.login = (user && user.login) || "";
+  return user;
+}
+
+/* Upload current state to the sync Gist (creates it on first Save). */
+async function pushToGitHub() {
+  if (!syncConfig.token) throw new Error("No GitHub token connected yet.");
+  const content = JSON.stringify(syncPayload(), null, 2);
+  const fileBody = { description: SYNC_GIST_DESC, files: { [SYNC_GIST_FILE]: { content } } };
+  let gist = null;
+  if (syncConfig.gistId) {
+    try {
+      gist = await githubApi(`/gists/${encodeURIComponent(syncConfig.gistId)}`, { method: "PATCH", body: fileBody });
+    } catch (e) {
+      if (!/404/.test(e.message)) throw e;
+      syncConfig.gistId = ""; // Gist was deleted on GitHub — recreate below
+    }
+  }
+  if (!gist) {
+    gist = await githubApi("/gists", { method: "POST", body: { ...fileBody, public: false } });
+  }
+  syncConfig.gistId = gist.id;
+  syncConfig.lastSyncedAt = new Date().toISOString();
+  persistSyncConfig();
+  hasUnsyncedChanges = false;
+  updateSyncStatus();
+  return gist;
+}
+
+/* Download the sync Gist (auto-detected) and replace this device's data. */
+async function pullFromGitHub() {
+  if (!syncConfig.token) throw new Error("No GitHub token connected yet.");
+  const gist = await findSyncGist();
+  if (!gist) throw new Error("No MontlyCo sync data found on GitHub yet — press Save on your other device first.");
+  const file = gist.files[SYNC_GIST_FILE];
+  let text = file.content || "";
+  if (file.truncated && file.raw_url) {
+    const raw = await fetch(file.raw_url);
+    if (!raw.ok) throw new Error(`GitHub download failed (${raw.status})`);
+    text = await raw.text();
+  }
+  const parsed = JSON.parse(text);
+  const clean = sanitizeState((parsed && parsed.data) || parsed);
+  if (!clean) throw new Error("The synced GitHub data could not be read.");
+  state = clean;
+  editingCommitmentId = null;
+  editingExpenseId = null;
+  editingDebtId = null;
+  editingClaimId = null;
+  resetExpenseForm();
+  resetDebtForm();
+  resetClaimForm();
+  save();
+  init(false);
+  syncConfig.lastSyncedAt = new Date().toISOString();
+  persistSyncConfig();
+  hasUnsyncedChanges = false;
+  updateSyncStatus();
+}
+
+function setSyncBusy(busy) {
+  syncBusy = busy;
+  ["saveBtn", "githubSyncBtn", "syncConnectBtn", "syncLoadBtn"].forEach((id) => {
+    const b = $(id);
+    if (b) b.disabled = busy;
+  });
+  updateSyncStatus();
+}
+
+function refreshSyncDialog() {
+  const tokenInput = $("syncTokenInput");
+  const gistInput = $("syncGistIdInput");
+  if (tokenInput) tokenInput.value = syncConfig.token || "";
+  if (gistInput) gistInput.value = syncConfig.gistId || "";
+  const disconnectBtn = $("syncDisconnectBtn");
+  if (disconnectBtn) disconnectBtn.hidden = !syncConfig.token;
+}
+
+function openSyncDialog() {
+  refreshSyncDialog();
+  setSyncMessage(syncConfig.token
+    ? `Connected${syncConfig.login ? ` as @${syncConfig.login}` : ""}. Press Save (top) to upload, or Load to pull the latest from another device.`
+    : "");
+  const dlg = $("syncDialog");
+  if (dlg && !dlg.open) dlg.showModal();
+}
+
+/* Top 💾 Save button: always saves on this device, and syncs to GitHub when
+   a token is connected. Without a token it opens the GitHub setup instead. */
+async function handleSave() {
+  save(); // localStorage first — your data is safe on this device regardless
+  if (!syncConfig.token) {
+    setSyncMessage("Saved on this device. Paste a GitHub token to also sync across devices.");
+    openSyncDialog();
+    return;
+  }
+  setSyncBusy(true);
+  try {
+    await pushToGitHub();
+    setSyncMessage(`Saved & synced to GitHub ✓${syncConfig.login ? ` as @${syncConfig.login}` : ""}.`);
+    const s = $("saveStatus");
+    if (s) { s.textContent = "✓ Saved & synced to GitHub."; clearTimeout(save._t); save._t = setTimeout(() => (s.textContent = ""), 4000); }
+  } catch (e) {
+    setSyncMessage(`Saved on this device, but GitHub sync failed: ${e.message}`, true);
+    updateSyncStatus();
+  } finally {
+    setSyncBusy(false);
+  }
+}
+
+$("saveBtn").addEventListener("click", handleSave);
+$("githubSyncBtn").addEventListener("click", openSyncDialog);
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "s") {
+    e.preventDefault();
+    handleSave();
+  }
+});
+
+$("syncCloseBtn").addEventListener("click", () => { const d = $("syncDialog"); if (d) d.close(); });
+
+$("syncConnectBtn").addEventListener("click", async () => {
+  const tokenInput = $("syncTokenInput");
+  const gistInput = $("syncGistIdInput");
+  const newToken = tokenInput.value.trim();
+  if (!newToken) { setSyncMessage("Paste your GitHub token first.", true); tokenInput.focus(); return; }
+  const previous = { ...syncConfig };
+  syncConfig.token = newToken;
+  const wantedGistId = gistInput.value.trim();
+  if (wantedGistId) syncConfig.gistId = wantedGistId;
+  setSyncBusy(true);
+  setSyncMessage("Connecting to GitHub…");
+  try {
+    await verifyGitHubToken();
+    persistSyncConfig();
+    setSyncMessage(`Connected as @${syncConfig.login || "?"}. Looking for your sync data…`);
+    const gist = await findSyncGist().catch(() => null);
+    persistSyncConfig();
+    setSyncMessage(gist
+      ? `Connected as @${syncConfig.login}. Sync data found — press Load from GitHub, or Save to upload this device's data.`
+      : `Connected as @${syncConfig.login}. No sync data yet — press the 💾 Save button at the top to create it.`);
+    refreshSyncDialog();
+    updateSyncStatus();
+  } catch (e) {
+    syncConfig = previous; // bad token — keep whatever worked before
+    persistSyncConfig();
+    setSyncMessage(`Could not connect: ${e.message}. Check the token (classic token with the gist scope).`, true);
+  } finally {
+    setSyncBusy(false);
+  }
+});
+
+$("syncLoadBtn").addEventListener("click", async () => {
+  if (!syncConfig.token) {
+    const tokenInput = $("syncTokenInput");
+    if (tokenInput && tokenInput.value.trim()) { $("syncConnectBtn").click(); return; }
+    setSyncMessage("Connect with your GitHub token first, then load.", true);
+    return;
+  }
+  if (!confirm("Load the latest data from GitHub? It will replace the data currently on this device.")) return;
+  setSyncBusy(true);
+  setSyncMessage("Loading from GitHub…");
+  try {
+    await pullFromGitHub();
+    setSyncMessage("Loaded from GitHub ✓ — this device now shows your synced data.");
+  } catch (e) {
+    setSyncMessage(`Load failed: ${e.message}`, true);
+  } finally {
+    setSyncBusy(false);
+  }
+});
+
+$("syncDisconnectBtn").addEventListener("click", () => {
+  if (!confirm("Disconnect GitHub on this device? Your data stays in this browser and on GitHub — only the token is removed here.")) return;
+  syncConfig = { token: "", gistId: "", login: "", lastSyncedAt: "" };
+  try { localStorage.removeItem(SYNC_KEY); } catch {}
+  hasUnsyncedChanges = false;
+  refreshSyncDialog();
+  setSyncMessage("Disconnected. Reconnect anytime with the same token.");
+  updateSyncStatus();
+});
+
 /* ---------- init ---------- */
 function todayISO() {
   const d = new Date();
@@ -1004,6 +1274,7 @@ function init(keepMonth = true) {
   renderClaims();
   renderDebts();
   renderSummary();
+  updateSyncStatus();
 }
 
 init();
