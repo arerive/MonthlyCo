@@ -151,6 +151,9 @@ function sanitizeState(parsed) {
         id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
         date: String(e.date ?? ""), category: String(e.category || "Other"),
         source: String(e.source || "Maybank"), note: String(e.note ?? ""),
+        // Debt-settlement linkage (old saves have neither — handled by title lookup)
+        debtId: String(e.debtId || ""),
+        debtCreatedMonth: MONTH_KEY_RE.test(String(e.debtCreatedMonth || "")) ? String(e.debtCreatedMonth) : "",
       })),
     claims: (Array.isArray(parsed.claims) ? parsed.claims : [])
       .filter((e) => e && typeof e === "object")
@@ -347,6 +350,9 @@ function computeCarryForward(targetYm) {
   const consider = (k) => { if (MONTH_KEY_RE.test(k || "") && k < start) start = k; };
   consider(state.startMonth);
   state.expenses.forEach((e) => consider(String(e.date || "").slice(0, 7)));
+  // A settled debt is deleted, so its settlement's debtCreatedMonth is the only
+  // remaining anchor for the month that debt (and its salary) belongs to.
+  state.expenses.forEach((e) => consider(e.debtCreatedMonth));
   state.commitments.forEach((c) => Object.keys(c.paidMonths || {}).forEach(consider));
   state.debts.forEach((x) => consider(x.createdMonth));
   state.salary.grabItems.forEach((x) => consider(x.month));
@@ -360,10 +366,42 @@ function computeCarryForward(targetYm) {
     carry += salaryForMonth(ym) - paid;
     ym = addMonth(ym, 1);
   }
-  const unpaidBroughtForward = state.debts
+  return carry - debtBroughtForward(targetYm);
+}
+
+/* Debt payments are expenses titled "Debt settled: <debt title>". Unlike normal
+   expenses (this month only), a debt payment is money actually handed over, so:
+   - settlements from earlier months stay deducted in the carry-forward, and
+   - in the payment month itself the amount paid is ALSO counted on top of the
+     still-unpaid debt reservation for debts created before that month.
+   That second part is what makes Balance Left visibly drop by the amount paid
+   when you press Paid on an older debt: without it, deleting/reducing the debt
+   would raise the carry-forward by exactly the new settlement expense and the
+   balance would not move at all (and the payment would vanish next month,
+   because normal expenses do not carry forward). */
+function isDebtSettlement(e) {
+  return String((e && e.title) || "").startsWith("Debt settled:");
+}
+function settlementCreatedBefore(e, targetYm) {
+  if (MONTH_KEY_RE.test(String(e.debtCreatedMonth || ""))) return String(e.debtCreatedMonth) < targetYm;
+  const byDebt = state.debts.find((d) => (e.debtId && d.id === e.debtId) || `Debt settled: ${d.title}` === String(e.title || ""));
+  if (byDebt) return !byDebt.createdMonth || String(byDebt.createdMonth) < targetYm;
+  return true; // fully settled before this fix: debt record gone, assume it was older
+}
+function debtBroughtForward(targetYm) {
+  const remaining = state.debts
     .filter((x) => !x.createdMonth || x.createdMonth < targetYm)
     .reduce((a, x) => a + num(x.amount), 0);
-  return carry - unpaidBroughtForward;
+  let paidBefore = 0;
+  let paidThisMonthOnOlderDebt = 0;
+  state.expenses.forEach((e) => {
+    if (!isDebtSettlement(e)) return;
+    const m = String(e.date || "").slice(0, 7);
+    if (!MONTH_KEY_RE.test(m)) return;
+    if (m < targetYm) paidBefore += num(e.amount);
+    else if (m === targetYm && settlementCreatedBefore(e, targetYm)) paidThisMonthOnOlderDebt += num(e.amount);
+  });
+  return remaining + paidBefore + paidThisMonthOnOlderDebt;
 }
 
 function totals() {
@@ -836,6 +874,7 @@ els.debtList.addEventListener("click", (e) => {
       id: uid(), title: `Debt settled: ${db.title}`, amount: paidAmt, date,
       category: "Other", source: "Maybank",
       note: String(db.lender || "").trim(),
+      debtId: db.id, debtCreatedMonth: db.createdMonth || "",
     });
     if (paidAmt >= amt) {
       state.debts = state.debts.filter((x) => x.id !== db.id);
