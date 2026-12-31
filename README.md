@@ -14,12 +14,17 @@ browser's `localStorage`.
 
 ## Features
 
-- **Monthly Salary** — editable amount for **Maybank**, plus **Grab** and **Other Sources**
-  cards where you can **add as many amounts as you like** (each with an optional label).
-  Each card sums its own entries, and Maybank + Grab total + Other Sources total is your
-  monthly income, which automatically deducts everything below. Entries can be deleted
-  individually and save automatically with the rest of your data. An older save that had a
-  single Grab amount is migrated into one Grab entry automatically.
+- **Monthly Salary** — **Maybank** stays a single repeating monthly amount, untouched.
+  **Grab** and **Other Sources** are multi-add cards: type a label (optional) + amount and
+  press **Add** as many times as you like. Each card sums its own entries, and
+  **Maybank + Grab total + Other Sources total = Total Salary**, which automatically
+  deducts everything below.
+  **History is kept per month:** every entry is stamped with the month selected at the top,
+  so each month keeps its own list and total — use the month picker to review any past
+  month. Entries are deleted individually, save automatically, and CSV export includes an
+  **Income History** section listing every entry with its month. An older save that had one
+  repeating Grab amount is expanded into one entry per tracked month, so past months keep
+  exactly the salary (and brought-forward balance) they had before.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
