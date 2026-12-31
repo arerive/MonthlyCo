@@ -16,16 +16,15 @@ GitHub (see below) so the same data appears on every device.
 ## Features
 
 - **Monthly Salary** — all three sources are entered **fresh every month** and do not
-  repeat: **Maybank** is a single amount for the month selected at the top (type it
-  in that month; the next month starts at RM0 until entered again), and **Grab** and
-  **Other Sources** are multi-add cards (key in an amount — no labels, just the
-  figure — and press **Add** as many times as you like; each card sums its own
-  entries for that month). **Maybank + Grab total + Other Sources total = Total
-  Salary** for the selected month. The entry lists scroll inside their cards
-  (fixed height) so the page stays short. **History is kept per month:** every
+  repeat, and all three work the same way: **Maybank**, **Grab** and **Other
+  Sources** are multi-add cards (key in an amount — no labels, just the figure —
+  and press **Add** or Enter; the amount joins that month's entry list and the box
+  clears, so no figure sits in the box to mistouch). Each card sums its own
+  entries for that month, entries are deleted individually, and the lists scroll. **Maybank + Grab total + Other Sources total = Total
+  Salary** for the selected month. **History is kept per month:** every
   Maybank/Grab/Other amount is stamped with its month, so use the month picker to
   review any past month's salary — switching months also shows that month's
-  Maybank amount in the Maybank input. Leftover **balance** still brings forward
+  Maybank amounts in its list. Leftover **balance** still brings forward
   to later months (see the Balance Left note). An older save's single repeating
   Maybank amount becomes one entry in its start month.
 - **Database starts January 2027** — data from before January 2027 is removed on

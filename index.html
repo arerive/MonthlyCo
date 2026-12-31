@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=30">
+<link rel="stylesheet" href="styles.css?v=31">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -88,9 +88,14 @@
       <article class="salary-card maybank-card">
         <h3 class="salary-name">Maybank</h3>
         <label class="field">
-          <span>Salary paid into Maybank (RM / month)</span>
+          <span>Amount (RM) *</span>
           <input type="number" id="salaryMaybank" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 4500.00">
         </label>
+        <div class="btn-row">
+          <button class="btn btn-gold" id="addMaybankBtn" type="button">+ Add Maybank income</button>
+        </div>
+        <div class="salary-items" id="maybankList"></div>
+        <p class="field-note salary-card-total" id="maybankTotal">Total Maybank: RM 0.00</p>
       </article>
 
       <!-- Grab: add as many amounts as you like (kept per month as history) -->
@@ -372,6 +377,6 @@
     </div>
   </dialog>
 
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>

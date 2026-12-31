@@ -378,24 +378,14 @@ function salaryItemsForMonth(list, ym) {
 /* Salary is entered fresh every month for all three sources — Maybank, Grab
    and Other Sources amounts apply only to the month they were entered in and
    do not repeat into later months. (Leftover BALANCE still brings forward;
-   see computeCarryForward.) Maybank is a single amount per month edited via
-   its input, stored as month-stamped maybankItems like the other sources. */
+   see computeCarryForward.) All three work the same way: type an amount, press
+   Add, and it joins that month's entry list (the input clears — no amount sits
+   in the box). Maybank entries are stored as month-stamped maybankItems. */
 function maybankItems() {
   return Array.isArray(state.salary.maybankItems) ? state.salary.maybankItems : [];
 }
 function maybankAmountForMonth(ym) {
   return sumSalaryItems(salaryItemsForMonth(maybankItems(), ym));
-}
-function setMaybankForMonth(ym, value) {
-  const month = MONTH_KEY_RE.test(String(ym || "")) ? String(ym) : clampYm(currentMonthKey());
-  const amount = num(value);
-  const rest = maybankItems().filter((x) => String(x.month) !== month);
-  if (amount > 0) rest.push({ id: uid(), label: "", amount, month });
-  state.salary.maybankItems = rest;
-}
-function syncMaybankInput() {
-  const amt = maybankAmountForMonth(els.month.value || currentMonthKey());
-  els.salaryMaybank.value = amt > 0 ? String(amt) : "";
 }
 function salaryForMonth(ym) {
   return maybankAmountForMonth(ym)
@@ -661,6 +651,7 @@ function renderSalaryItems() {
     }
     $(kind + "Total").textContent = `Total ${title}: ${fmt(sumSalaryItems(items))}`;
   };
+  render("maybank", "Maybank", state.salary.maybankItems, "No Maybank income added for this month yet.");
   render("grab", "Grab", state.salary.grabItems, "No Grab income added for this month yet.");
   render("other", "Other Sources", state.salary.otherItems, "No other income for this month yet.");
 }
@@ -726,24 +717,25 @@ function monthName(ym) {
 }
 
 /* ---------- salary inputs ---------- */
-$("salaryMaybank").addEventListener("input", (e) => { setMaybankForMonth(els.month.value || currentMonthKey(), e.target.value); save(); renderSummary(); });
-
-/* Grab and Other Sources: add as many amounts as you like — each card sums its
-   own entries and both totals feed into Total Salary. */
+/* Maybank, Grab and Other Sources: add as many amounts as you like — each card
+   sums its own entries and all totals feed into Total Salary. The amount box
+   clears after adding (nothing sits in it to mistouch); press Enter to add too. */
 function addSalaryEntry(kind, amountId) {
   const amount = num($(amountId).value);
   if (amount <= 0) { alert("Please enter an amount above RM 0."); $(amountId).focus(); return; }
-  const list = kind === "grab" ? state.salary.grabItems : state.salary.otherItems;
+  const key = kind === "grab" ? "grabItems" : kind === "maybank" ? "maybankItems" : "otherItems";
+  const list = state.salary[key];
   list.push({ id: uid(), label: "", amount, month: els.month.value || currentMonthKey() });
   $(amountId).value = "";
   save(); renderSalaryItems(); renderSummary();
   $(amountId).focus();
 }
+$("addMaybankBtn").addEventListener("click", () => addSalaryEntry("maybank", "salaryMaybank"));
 $("addGrabBtn").addEventListener("click", () => addSalaryEntry("grab", "grabAmount"));
 $("addOtherBtn").addEventListener("click", () => addSalaryEntry("other", "otherAmount"));
 
 // Pressing Enter in the amount field adds the entry
-[["grabAmount", "addGrabBtn"], ["otherAmount", "addOtherBtn"]].forEach(([inputId, btnId]) => {
+[["salaryMaybank", "addMaybankBtn"], ["grabAmount", "addGrabBtn"], ["otherAmount", "addOtherBtn"]].forEach(([inputId, btnId]) => {
   $(inputId).addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
@@ -751,7 +743,7 @@ $("addOtherBtn").addEventListener("click", () => addSalaryEntry("other", "otherA
   });
 });
 
-[["grabList", "grabItems"], ["otherList", "otherItems"]].forEach(([listId, key]) => {
+[["maybankList", "maybankItems"], ["grabList", "grabItems"], ["otherList", "otherItems"]].forEach(([listId, key]) => {
   $(listId).addEventListener("click", (e) => {
     const btn = e.target.closest("[data-action=\"delete\"]"); if (!btn) return;
     const item = btn.closest(".salary-item"); if (!item) return;
@@ -1046,7 +1038,7 @@ els.claimList.addEventListener("click", (e) => {
 });
 
 /* ---------- month picker ---------- */
-els.month.addEventListener("change", () => { syncMaybankInput(); renderCommitments(); renderClaims(); renderSalaryItems(); renderSummary(); });
+els.month.addEventListener("change", () => { renderCommitments(); renderClaims(); renderSalaryItems(); renderSummary(); });
 
 /* ---------- import / reset ---------- */
 /* ---------- export / import all data (move the same data between devices) ---------- */
@@ -1349,7 +1341,6 @@ function init(keepMonth = true) {
     const d = new Date();
     els.month.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   }
-  syncMaybankInput();
   els.expDate.value = todayISO();
   els.clDate.value = todayISO();
   renderSalaryItems();
