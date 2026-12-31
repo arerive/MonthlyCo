@@ -29,7 +29,7 @@ GitHub (see below) so the same data appears on every device.
   repeating Grab amount is expanded into one entry per tracked month, so past months keep
   exactly the salary (and brought-forward balance) they had before.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
-  (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
+  (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
   Rows are read-only until you click the pencil icon (then Save/Cancel); the
   filled trash icon deletes a row. All table text is
@@ -41,11 +41,10 @@ GitHub (see below) so the same data appears on every device.
   makes that column auto-count down — e.g. “2 Years and 3 Months left”,
   “Ends today”, “Overdue by 5 Days” — instead of the typed duration. By default
   Sayang + Rumah + Motor + Pengasuh + Hanna Insurance = RM 1,580,
-  matching the original sheet. **TouchNGo** is the exception: the row stays listed
-  (and its Paid box can still be ticked) but its amount is **not deducted** — it is
-  left out of the commitment totals, out of every Paid deduction from Balance Left,
-  and out of the brought-forward carry, so it never reduces your salary.
-  Hover its amount to see the note.
+  matching the original sheet. **TouchNGo** has been removed from Monthly
+  Commitments entirely — it is no longer seeded, and any TouchNGo/TNG row in
+  existing saved or GitHub-synced data is dropped on load, so its amount never
+  appears in the list or in any total.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,
   paid-from Maybank/Grab/CIMB/Touch ’n Go/Cash/Atome/Shopee, note). Entries are edited with
   the **Edit** button or deleted; totals and per-source breakdowns update instantly.

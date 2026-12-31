@@ -15,13 +15,14 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
    Default set matches the spreadsheet total exactly: 300 + 525 + 280 + 375 + 100 = RM 1,580. */
 const SAYANG_SEED = new Set(["Sayang", "Rumah", "Motor", "Pengasuh", "Hanna Insurance"]);
 
-/* TouchNGo is listed as a commitment but must NOT deduct from salary/balance:
-   it is excluded from the commitment totals and from every Paid deduction
-   (this month's Balance Left and the brought-forward carry). The row itself —
-   amount, Fixed pill and Paid tick — still shows and can be ticked for tracking.
-   The flag is stored per row; older saves default it by the TouchNGo name. */
+/* TouchNGo is removed from Monthly Commitments entirely: it is not seeded, and
+   any TouchNGo/TNG row in older saved or synced data is dropped on load, so its
+   amount never appears in the commitment list or totals. (Rows added by hand
+   under that name in this session are flagged nonDeductible until reload, so
+   they never affect totals either.) */
 function isTouchNGoName(name) {
-  return String(name ?? "").toLowerCase().replace(/[^a-z]/g, "") === "touchngo";
+  const compact = String(name ?? "").toLowerCase().replace(/[^a-z]/g, "");
+  return compact === "touchngo" || compact === "tng";
 }
 function isNonDeductible(c) {
   return !!(c && c.nonDeductible);
@@ -37,7 +38,6 @@ function seedState() {
     ["Motor", 280.00, "Fixed", "3 Years Left"],
     ["Pengasuh", 375.00, "Fixed", "Lifetime"],
     ["Parking", 100.00, "Fixed", "Work"],
-    ["TouchNGo", 100.00, "Fixed", "Work"],
     ["Hanna Insurance", 100.00, "Fixed", "Lifetime"],
     ["Xmax", 472.00, "Fixed", "7 Years Left"],
     ["Cuckoo", 33.50, "Fixed", "5 Years Left"],
@@ -134,7 +134,7 @@ function sanitizeState(parsed) {
   const clean = {
     startMonth,
     salary: normalizeSalary(parsed.salary, startMonth),
-    commitments: parsed.commitments.filter((c) => c && typeof c === "object").map((c) => ({
+    commitments: parsed.commitments.filter((c) => c && typeof c === "object" && !isTouchNGoName(c.name)).map((c) => ({
       id: String(c.id || uid()),
       name: String(c.name ?? ""),
       amount: (c.amount === "" || c.amount == null) ? "" : num(c.amount),
