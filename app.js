@@ -15,6 +15,18 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
    Default set matches the spreadsheet total exactly: 300 + 525 + 280 + 375 + 100 = RM 1,580. */
 const SAYANG_SEED = new Set(["Sayang", "Rumah", "Motor", "Pengasuh", "Hanna Insurance"]);
 
+/* TouchNGo is listed as a commitment but must NOT deduct from salary/balance:
+   it is excluded from the commitment totals and from every Paid deduction
+   (this month's Balance Left and the brought-forward carry). The row itself —
+   amount, Fixed pill and Paid tick — still shows and can be ticked for tracking.
+   The flag is stored per row; older saves default it by the TouchNGo name. */
+function isTouchNGoName(name) {
+  return String(name ?? "").toLowerCase().replace(/[^a-z]/g, "") === "touchngo";
+}
+function isNonDeductible(c) {
+  return !!(c && c.nonDeductible);
+}
+
 /* Seeded from the user's spreadsheet screenshot. */
 function seedState() {
   const rows = [
@@ -40,7 +52,7 @@ function seedState() {
   return {
     startMonth: currentMonthKey(),
     salary: { maybank: "", grabItems: [], otherItems: [] },
-    commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, endDate: "", paidMonths: {}, toSayang: SAYANG_SEED.has(name) })),
+    commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, endDate: "", paidMonths: {}, toSayang: SAYANG_SEED.has(name), nonDeductible: isTouchNGoName(name) })),
     expenses: [],
     claims: [],
     debts: [],
@@ -131,6 +143,7 @@ function sanitizeState(parsed) {
       endDate: /^\d{4}-\d{2}-\d{2}$/.test(String(c.endDate || "")) ? String(c.endDate) : "",
       paidMonths: cleanPaidMonths(c),
       toSayang: typeof c.toSayang === "boolean" ? c.toSayang : SAYANG_SEED.has(String(c.name ?? "")),
+      nonDeductible: typeof c.nonDeductible === "boolean" ? c.nonDeductible : isTouchNGoName(c.name),
     })),
     expenses: (Array.isArray(parsed.expenses) ? parsed.expenses : [])
       .filter((e) => e && typeof e === "object")
@@ -341,7 +354,7 @@ function computeCarryForward(targetYm) {
   let carry = 0;
   let ym = start;
   for (let i = 0; ym < targetYm && i < 240; i++) {
-    const paid = state.commitments.reduce((a, c) => a + (paidForMonth(c, ym) ? num(c.amount) : 0), 0);
+    const paid = state.commitments.reduce((a, c) => a + (paidForMonth(c, ym) && !isNonDeductible(c) ? num(c.amount) : 0), 0);
     // That month's own salary: Maybank repeats, Grab / Other entries are the ones
     // recorded for that month (so past months keep the income history you added).
     carry += salaryForMonth(ym) - paid;
@@ -355,10 +368,11 @@ function computeCarryForward(targetYm) {
 
 function totals() {
   const ym = els.month.value || currentMonthKey();
-  const commitmentTotal = state.commitments.reduce((a, c) => a + num(c.amount), 0);
-  const fixedTotal = state.commitments.filter((c) => c.remark === "Fixed").reduce((a, c) => a + num(c.amount), 0);
+  const deductibleCommitments = state.commitments.filter((c) => !isNonDeductible(c));
+  const commitmentTotal = deductibleCommitments.reduce((a, c) => a + num(c.amount), 0);
+  const fixedTotal = deductibleCommitments.filter((c) => c.remark === "Fixed").reduce((a, c) => a + num(c.amount), 0);
   const unfixedTotal = commitmentTotal - fixedTotal;
-  const paidItems = state.commitments.filter((c) => paidForMonth(c, ym));
+  const paidItems = deductibleCommitments.filter((c) => paidForMonth(c, ym));
   const paidTotal = paidItems.reduce((a, c) => a + num(c.amount), 0);
   const paidCount = paidItems.length;
   const unpaidTotal = commitmentTotal - paidTotal;
@@ -375,7 +389,7 @@ function totals() {
   // plus whatever was left over from previous months brought forward.
   const balance = carryForward + salaryTotal - paidTotal - expenseTotal - claimTotal;
   return {
-    ym, commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
+    ym, deductibleCount: deductibleCommitments.length, commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
     sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, claimTotal, monthClaims, carryForward,
     balance,
     afterCommitments: salaryTotal - paidTotal,
@@ -433,7 +447,7 @@ function renderCommitments() {
     <tr data-id="${c.id}" class="${isPaid ? "is-paid" : ""}">
       <td class="cell-no">${i + 1}</td>
       <td class="cell-name">${esc(c.name) || "—"}</td>
-      <td class="cell-amount">${c.amount === "" || c.amount == null ? "—" : fmt(num(c.amount))}</td>
+      <td class="cell-amount" ${isNonDeductible(c) ? 'title="Not deducted from salary or balance"' : ""}>${c.amount === "" || c.amount == null ? "—" : fmt(num(c.amount))}</td>
       <td class="cell-remark"><span class="remark-pill ${c.remark === "Fixed" ? "fixed" : "unfixed"}">${esc(c.remark)}</span></td>
       <td class="cell-duration" ${c.endDate ? `title="Ends ${esc(c.endDate)}"` : ""}>${esc(displayDuration(c))}</td>
       <td class="cell-paid">${paidCell}</td>
@@ -472,14 +486,13 @@ function renderExpenses(list) {
   els.expenseEmpty.style.display = sorted.length ? "none" : "";
 }
 
-/* ---------- render: claims (per month like expenses — the Total - Credit Card row below
-   the list deducts from Balance Left in the claim's month only, no carry-forward;
+/* ---------- render: claims (per month like expenses — the Total - Credit Card box at the
+   top of the card deducts from Balance Left in the claim's month only, no carry-forward;
    the To Debt button moves an unpaid claim into My Debt) ---------- */
 function renderClaims() {
   const ym = els.month.value || currentMonthKey();
   const monthClaims = claimsForMonth(ym).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const total = monthClaims.reduce((a, c) => a + num(c.amount), 0);
-  $("claimTotalRow").textContent = fmt(total);
   const claimTotalSide = $("claimTotalSide");
   if (claimTotalSide) claimTotalSide.textContent = fmt(total);
   $("claimListTitle").textContent = `Claims in ${monthName(ym)}`;
@@ -515,7 +528,7 @@ function renderDebts() {
       <div class="expense-amount debt-amount">
         <strong>${fmt(num(d.amount))}</strong>
         <div class="expense-actions">
-          <button type="button" class="small-btn settle-btn" data-action="settle" title="Paid in full? Click to delete this debt and deduct its amount from Balance Left">Paid</button>
+          <button type="button" class="small-btn settle-btn" data-action="settle" title="Paid? Enter the amount paid — the full amount settles this debt, less leaves the remainder">Paid</button>
           <button type="button" class="small-btn" data-action="edit" title="Edit" aria-label="Edit ${esc(d.title)}">Edit</button>
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
@@ -533,8 +546,8 @@ function renderSalaryItems() {
     if (!items.length) {
       wrap.innerHTML = `<p class="empty-state salary-empty">${emptyText}</p>`;
     } else {
-      // Amount only — the cards take no labels. (Labels kept in older saves are
-      // still exported in the CSV income history, just not shown here.)
+      // Amount only — the cards take no labels. (Labels kept in older saves
+      // are just not shown here.)
       wrap.innerHTML = items.map((x) => `
         <div class="salary-item" data-id="${x.id}">
           <div class="salary-item-title"><strong>${fmt(num(x.amount))}</strong></div>
@@ -579,9 +592,9 @@ function renderSummary() {
   $("transferSayangTotal").textContent = fmt(t.sayangTotal);
 
   $("commitChips").innerHTML = `
-    <span class="chip gold">Fixed <b>${fmt(t.fixedTotal)}</b> (${state.commitments.filter((c) => c.remark === "Fixed").length})</span>
-    <span class="chip orange">Unfixed <b>${fmt(t.unfixedTotal)}</b> (${state.commitments.filter((c) => c.remark === "Unfixed").length})</span>
-    <span class="chip green">Paid this month <b>${fmt(t.paidTotal)}</b> (${t.paidCount}/${state.commitments.length})</span>
+    <span class="chip gold">Fixed <b>${fmt(t.fixedTotal)}</b> (${state.commitments.filter((c) => !isNonDeductible(c) && c.remark === "Fixed").length})</span>
+    <span class="chip orange">Unfixed <b>${fmt(t.unfixedTotal)}</b> (${state.commitments.filter((c) => !isNonDeductible(c) && c.remark === "Unfixed").length})</span>
+    <span class="chip green">Paid this month <b>${fmt(t.paidTotal)}</b> (${t.paidCount}/${t.deductibleCount})</span>
     <span class="chip pink">Transfer — Sayang <b>${fmt(t.sayangTotal)}</b> (${t.sayangItems.length} item${t.sayangItems.length === 1 ? "" : "s"})</span>`;
 
   // Expense breakdown chips by source
@@ -669,6 +682,7 @@ els.commitBody.addEventListener("click", (e) => {
     const name = tr.querySelector('[data-field="name"]').value.trim();
     if (!name) { alert("Please enter a purpose for this commitment."); focusCommitmentField(id, "name"); return; }
     item.name = name;
+    if (isTouchNGoName(name)) item.nonDeductible = true;
     item.amount = tr.querySelector('[data-field="amount"]').value;
     item.remark = tr.querySelector('[data-field="remark"]').value;
     item.duration = tr.querySelector('[data-field="duration"]').value.trim();
@@ -695,7 +709,7 @@ els.commitBody.addEventListener("keydown", (e) => {
 });
 
 $("addCommitmentBtn").addEventListener("click", () => {
-  const item = { id: uid(), name: "", amount: "", remark: "Fixed", duration: "Lifetime", endDate: "", paidMonths: {}, toSayang: false };
+  const item = { id: uid(), name: "", amount: "", remark: "Fixed", duration: "Lifetime", endDate: "", paidMonths: {}, toSayang: false, nonDeductible: false };
   state.commitments.push(item);
   editingCommitmentId = item.id;
   save(); renderCommitments(); renderSummary();
@@ -803,17 +817,32 @@ els.debtList.addEventListener("click", (e) => {
   const db = state.debts.find((x) => x.id === wrap.dataset.id); if (!db) return;
   if (btn.dataset.action === "settle") {
     const amt = num(db.amount);
+    // Ask how much was actually paid: the full amount settles (and removes) the
+    // debt; a smaller amount pays part of it — that part is recorded as a
+    // settlement expense this month and the remainder stays on the card.
+    const paidInput = prompt(
+      `How much did you pay for "${db.title}"?\nAmount owed: ${fmt(amt)}\nEnter the amount paid (the full amount settles this debt completely).`,
+      String(db.amount)
+    );
+    if (paidInput === null) return; // cancelled — nothing changes
+    const paidAmt = Math.round(num(paidInput) * 100) / 100;
+    if (paidAmt <= 0) { alert("Please enter an amount paid above RM 0."); return; }
+    if (paidAmt > amt) { alert(`That is more than the amount owed (${fmt(amt)}). Please enter ${fmt(amt)} or less.`); return; }
     const ym = els.month.value || currentMonthKey();
     const [yy, mm] = ym.split("-").map(Number);
     const day = Math.min(new Date().getDate(), new Date(Date.UTC(yy, mm, 0)).getUTCDate());
     const date = `${ym}-${String(day).padStart(2, "0")}`;
     state.expenses.push({
-      id: uid(), title: `Debt settled: ${db.title}`, amount: amt, date,
+      id: uid(), title: `Debt settled: ${db.title}`, amount: paidAmt, date,
       category: "Other", source: "Maybank",
       note: String(db.lender || "").trim(),
     });
-    state.debts = state.debts.filter((x) => x.id !== db.id);
-    if (editingDebtId === db.id) resetDebtForm();
+    if (paidAmt >= amt) {
+      state.debts = state.debts.filter((x) => x.id !== db.id);
+      if (editingDebtId === db.id) resetDebtForm();
+    } else {
+      db.amount = Math.round((amt - paidAmt) * 100) / 100;
+    }
     save(); renderDebts(); renderSummary();
   } else if (btn.dataset.action === "delete") {
     if (!confirm(`Delete debt “${db.title}” (${fmt(num(db.amount))})?`)) return;
@@ -908,64 +937,7 @@ els.claimList.addEventListener("click", (e) => {
 /* ---------- month picker ---------- */
 els.month.addEventListener("change", () => { renderCommitments(); renderClaims(); renderSalaryItems(); renderSummary(); });
 
-/* ---------- export & reset ---------- */
-$("exportBtn").addEventListener("click", () => {
-  const t = totals();
-  const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  // Full income history: every Grab / Other Sources entry with the month it belongs to.
-  const incomeHistory = [
-    ...state.salary.grabItems.map((x) => ({ month: x.month, source: "Grab", label: x.label, amount: num(x.amount) })),
-    ...state.salary.otherItems.map((x) => ({ month: x.month, source: "Other Sources", label: x.label, amount: num(x.amount) })),
-  ].sort((a, b) => String(a.month).localeCompare(String(b.month)) || String(a.source).localeCompare(String(b.source)));
-  const lines = [
-    "MONTHLY COMMITMENTS (" + monthName(els.month.value) + ")",
-    `Salary - Maybank,${num(state.salary.maybank).toFixed(2)}`,
-    ...salaryItemsForMonth(state.salary.grabItems, t.ym).map((x, i) => `${escCsv(`Salary - Grab ${i + 1}${x.label ? ` (${x.label})` : ""}`)},${num(x.amount).toFixed(2)}`),
-    `Salary - Grab total,${sumSalaryItems(salaryItemsForMonth(state.salary.grabItems, t.ym)).toFixed(2)}`,
-    ...salaryItemsForMonth(state.salary.otherItems, t.ym).map((x, i) => `${escCsv(`Salary - Other Source ${i + 1}${x.label ? ` (${x.label})` : ""}`)},${num(x.amount).toFixed(2)}`),
-    `Salary - Other Sources total,${sumSalaryItems(salaryItemsForMonth(state.salary.otherItems, t.ym)).toFixed(2)}`,
-    `Total Salary,${t.salaryTotal.toFixed(2)}`,
-    "",
-    "No.,Purpose,Amount (RM),Remark,Duration,End Date,Paid,To Sayang",
-    ...state.commitments.map((c, i) => [i + 1, escCsv(c.name), num(c.amount).toFixed(2), c.remark, escCsv(displayDuration(c)), c.endDate || "", paidForMonth(c, t.ym) ? "Yes" : "No", c.toSayang ? "Yes" : "No"].join(",")),
-    ["TOTAL", "", t.commitmentTotal.toFixed(2), "", "", "", "", ""].join(","),
-    ["Total Transfer - Sayang (auto-sum of To Sayang rows)", "", t.sayangTotal.toFixed(2), "", "", "", "", escCsv(t.sayangItems.map((c) => c.name).join(" + "))].join(","),
-    "",
-    `EXPENSES (${monthName(els.month.value)})`,
-    "Date,Purpose,Category,Amount (RM),Paid From,Note",
-    ...t.monthExpenses.map((e) => {
-      const isSettle = String(e.title || "").startsWith("Debt settled:");
-      return [e.date, escCsv(e.title), escCsv(e.category), num(e.amount).toFixed(2), escCsv(isSettle ? (e.note || "") : e.source), escCsv(isSettle ? "" : e.note)].join(",");
-    }),
-    ["TOTAL EXPENSES", "", "", t.expenseTotal.toFixed(2), "", ""].join(","),
-    "",
-    "MY CLAIM",
-    "Date,Purpose,Category,Amount (RM),Paid From,Note",
-    ...state.claims.map((e) => [e.date, escCsv(e.title), escCsv(e.category), num(e.amount).toFixed(2), escCsv(e.source), escCsv(e.note)].join(",")),
-    ["TOTAL - CREDIT CARD", "", "", state.claims.reduce((a, c) => a + num(c.amount), 0).toFixed(2), "", ""].join(","),
-    "",
-    "DEBTS (not deducted from salary)",
-    "Debt,Lender,Amount (RM),Due Date,Month Added,Note",
-    ...state.debts.map((d) => [escCsv(d.title), escCsv(d.lender), num(d.amount).toFixed(2), d.due || "", d.createdMonth || "", escCsv(d.note)].join(",")),
-    ["TOTAL DEBT", "", state.debts.reduce((a, d) => a + num(d.amount), 0).toFixed(2), "", "", ""].join(","),
-    "",
-    "INCOME HISTORY (Grab & Other Sources — every entry, all months)",
-    "Month,Month Name,Source,Entry,Amount (RM)",
-    ...incomeHistory.map((x) => [escCsv(x.month), escCsv(monthName(x.month)), escCsv(x.source), escCsv(x.label), x.amount.toFixed(2)].join(",")),
-    ["TOTAL GRAB (all months)", "", "", "", sumSalaryItems(state.salary.grabItems).toFixed(2)].join(","),
-    ["TOTAL OTHER SOURCES (all months)", "", "", "", sumSalaryItems(state.salary.otherItems).toFixed(2)].join(","),
-    "",
-    `Carry Forward (from previous months),${t.carryForward.toFixed(2)}`,
-    `BALANCE (Carry Forward + Salary - Paid Commitments - Expenses),${t.balance.toFixed(2)}`,
-  ];
-  const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `monthly-commitments-${els.month.value || "dashboard"}.csv`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-});
-
+/* ---------- import / reset ---------- */
 /* ---------- export / import all data (move the same data between devices) ---------- */
 $("exportDataBtn").addEventListener("click", () => {
   const payload = { app: "montlyco-dashboard", version: 1, exportedAt: new Date().toISOString(), data: state };
@@ -1160,7 +1132,7 @@ function openSyncDialog() {
   if (dlg && !dlg.open) dlg.showModal();
 }
 
-/* Top 💾 Save button: always saves on this device, and syncs to GitHub when
+/* Top Save button: always saves on this device, and syncs to GitHub when
    a token is connected. Without a token it opens the GitHub setup instead. */
 async function handleSave() {
   save(); // localStorage first — your data is safe on this device regardless
@@ -1213,7 +1185,7 @@ $("syncConnectBtn").addEventListener("click", async () => {
     persistSyncConfig();
     setSyncMessage(gist
       ? `Connected as @${syncConfig.login}. Sync data found — press Load from GitHub, or Save to upload this device's data.`
-      : `Connected as @${syncConfig.login}. No sync data yet — press the 💾 Save button at the top to create it.`);
+      : `Connected as @${syncConfig.login}. No sync data yet — press the Save button at the top to create it.`);
     refreshSyncDialog();
     updateSyncStatus();
   } catch (e) {
