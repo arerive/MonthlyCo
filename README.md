@@ -15,19 +15,23 @@ GitHub (see below) so the same data appears on every device.
 
 ## Features
 
-- **Monthly Salary** — **Maybank** stays a single repeating monthly amount, untouched.
-  **Grab** and **Other Sources** are multi-add cards: key in an amount (no labels, no
-  naming — just the figure) and press **Add** as many times as you like. Each card sums its own entries, and
-  **Maybank + Grab total + Other Sources total = Total Salary**, which automatically
-  deducts everything below. The Grab / Other Sources history lists scroll inside
-  their cards (a fixed-height, scrollable list) so the page stays short no matter
-  how many entries a month has.
-  **History is kept per month:** every entry is stamped with the month selected at the top,
-  so each month keeps its own list and total — use the month picker to review any past
-  month. Entries are deleted individually, save automatically, and CSV export includes an
-  **Income History** section listing every entry with its month. An older save that had one
-  repeating Grab amount is expanded into one entry per tracked month, so past months keep
-  exactly the salary (and brought-forward balance) they had before.
+- **Monthly Salary** — all three sources are entered **fresh every month** and do not
+  repeat: **Maybank** is a single amount for the month selected at the top (type it
+  in that month; the next month starts at RM0 until entered again), and **Grab** and
+  **Other Sources** are multi-add cards (key in an amount — no labels, just the
+  figure — and press **Add** as many times as you like; each card sums its own
+  entries for that month). **Maybank + Grab total + Other Sources total = Total
+  Salary** for the selected month. The entry lists scroll inside their cards
+  (fixed height) so the page stays short. **History is kept per month:** every
+  Maybank/Grab/Other amount is stamped with its month, so use the month picker to
+  review any past month's salary — switching months also shows that month's
+  Maybank amount in the Maybank input. Leftover **balance** still brings forward
+  to later months (see the Balance Left note). An older save's single repeating
+  Maybank amount becomes one entry in its start month.
+- **Database starts January 2027** — data from before January 2027 is removed on
+  load/import/sync (earlier expenses, claims, salary entries and Paid ticks;
+  debts created before then start at January 2027 with their amount still owed),
+  and the month picker starts at January 2027.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
   Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
