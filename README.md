@@ -15,8 +15,8 @@ browser's `localStorage`.
 ## Features
 
 - **Monthly Salary** — **Maybank** stays a single repeating monthly amount, untouched.
-  **Grab** and **Other Sources** are multi-add cards: type a label (optional) + amount and
-  press **Add** as many times as you like. Each card sums its own entries, and
+  **Grab** and **Other Sources** are multi-add cards: key in an amount (no labels, no
+  naming — just the figure) and press **Add** as many times as you like. Each card sums its own entries, and
   **Maybank + Grab total + Other Sources total = Total Salary**, which automatically
   deducts everything below.
   **History is kept per month:** every entry is stamped with the month selected at the top,

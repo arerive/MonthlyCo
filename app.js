@@ -479,10 +479,12 @@ function renderSalaryItems() {
     if (!items.length) {
       wrap.innerHTML = `<p class="empty-state salary-empty">${emptyText}</p>`;
     } else {
+      // Amount only — the cards take no labels. (Labels kept in older saves are
+      // still exported in the CSV income history, just not shown here.)
       wrap.innerHTML = items.map((x) => `
         <div class="salary-item" data-id="${x.id}">
-          <div class="salary-item-title">${esc(x.label || "—")}<strong>${fmt(num(x.amount))}</strong></div>
-          <button type="button" class="small-btn del" data-action="delete" title="Delete" aria-label="Delete ${esc(x.label || "entry")}">Delete</button>
+          <div class="salary-item-title"><strong>${fmt(num(x.amount))}</strong></div>
+          <button type="button" class="small-btn del" data-action="delete" title="Delete" aria-label="Delete ${fmt(num(x.amount))}">Delete</button>
         </div>`).join("");
     }
     const history = allItems.filter((x) => x.month <= ym).length;
@@ -575,22 +577,20 @@ $("salaryMaybank").addEventListener("input", (e) => { state.salary.maybank = e.t
 
 /* Grab and Other Sources: add as many amounts as you like — each card sums its
    own entries and both totals feed into Total Salary. */
-function addSalaryEntry(kind, labelId, amountId, fallbackLabel) {
-  const label = $(labelId).value.trim();
+function addSalaryEntry(kind, amountId) {
   const amount = num($(amountId).value);
   if (amount <= 0) { alert("Please enter an amount above RM 0."); $(amountId).focus(); return; }
   const list = kind === "grab" ? state.salary.grabItems : state.salary.otherItems;
-  list.push({ id: uid(), label: label || fallbackLabel, amount, month: els.month.value || currentMonthKey() });
-  $(labelId).value = "";
+  list.push({ id: uid(), label: "", amount, month: els.month.value || currentMonthKey() });
   $(amountId).value = "";
   save(); renderSalaryItems(); renderSummary();
   $(amountId).focus();
 }
-$("addGrabBtn").addEventListener("click", () => addSalaryEntry("grab", "grabLabel", "grabAmount", "Grab income"));
-$("addOtherBtn").addEventListener("click", () => addSalaryEntry("other", "otherLabel", "otherAmount", "Other income"));
+$("addGrabBtn").addEventListener("click", () => addSalaryEntry("grab", "grabAmount"));
+$("addOtherBtn").addEventListener("click", () => addSalaryEntry("other", "otherAmount"));
 
-// Enter in either field adds the entry
-[["grabLabel", "addGrabBtn"], ["grabAmount", "addGrabBtn"], ["otherLabel", "addOtherBtn"], ["otherAmount", "addOtherBtn"]].forEach(([inputId, btnId]) => {
+// Pressing Enter in the amount field adds the entry
+[["grabAmount", "addGrabBtn"], ["otherAmount", "addOtherBtn"]].forEach(([inputId, btnId]) => {
   $(inputId).addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
