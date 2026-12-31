@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -102,20 +102,14 @@
       <!-- Grab: add as many amounts as you like (kept per month as history) -->
       <article class="salary-card grab-card">
         <h3 class="salary-name">Grab <span class="salary-month" id="grabMonth">this month</span></h3>
-        <div class="field-row">
-          <label class="field">
-            <span>Label <em>(optional)</em></span>
-            <input type="text" id="grabLabel" placeholder="e.g. Week 1 fares" autocomplete="off">
-          </label>
-          <label class="field">
-            <span>Amount (RM) *</span>
-            <input type="number" id="grabAmount" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
-          </label>
-        </div>
+        <label class="field">
+          <span>Amount (RM) *</span>
+          <input type="number" id="grabAmount" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 800.00">
+        </label>
         <div class="btn-row">
           <button class="btn btn-gold" id="addGrabBtn" type="button">+ Add Grab income</button>
         </div>
-        <p class="field-note">Add every fare / incentive as its own entry — each one is kept for the month selected at the top, so the list stays your income history.</p>
+        <p class="field-note">Key in each fare / incentive amount and press Add — every entry is kept for the month selected at the top, so the list stays your income history.</p>
         <div class="salary-items" id="grabList"></div>
         <p class="field-note salary-card-total" id="grabTotal">Total Grab: RM 0.00</p>
       </article>
@@ -123,20 +117,14 @@
       <!-- Other Sources: same multi-add feature as Grab (kept per month as history) -->
       <article class="salary-card other-card">
         <h3 class="salary-name">Other Sources <span class="salary-month" id="otherMonth">this month</span></h3>
-        <div class="field-row">
-          <label class="field">
-            <span>Source / label <em>(optional)</em></span>
-            <input type="text" id="otherLabel" placeholder="e.g. Freelance, bonus…" autocomplete="off">
-          </label>
-          <label class="field">
-            <span>Amount (RM) *</span>
-            <input type="number" id="otherAmount" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
-          </label>
-        </div>
+        <label class="field">
+          <span>Amount (RM) *</span>
+          <input type="number" id="otherAmount" min="0" step="0.01" inputmode="decimal" placeholder="e.g. 500.00">
+        </label>
         <div class="btn-row">
           <button class="btn btn-gold" id="addOtherBtn" type="button">+ Add other income</button>
         </div>
-        <p class="field-note">Freelance, bonus, refund — add as many as you like. Like Grab, each entry belongs to the month selected at the top and stays in your history.</p>
+        <p class="field-note">Bonus, refund, freelance — key in each amount and press Add. Like Grab, every entry belongs to the month selected at the top and stays in your history.</p>
         <div class="salary-items" id="otherList"></div>
         <p class="field-note salary-card-total" id="otherTotal">Total Other Sources: RM 0.00</p>
       </article>
@@ -388,6 +376,6 @@
 
 </main>
 
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
