@@ -15,11 +15,12 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
    Default set matches the spreadsheet total exactly: 300 + 525 + 280 + 375 + 100 = RM 1,580. */
 const SAYANG_SEED = new Set(["Sayang", "Rumah", "Motor", "Pengasuh", "Hanna Insurance"]);
 
-/* TouchNGo is removed from Monthly Commitments entirely: it is not seeded, and
-   any TouchNGo/TNG row in older saved or synced data is dropped on load, so its
-   amount never appears in the commitment list or totals. (Rows added by hand
-   under that name in this session are flagged nonDeductible until reload, so
-   they never affect totals either.) */
+/* TouchNGo stays listed in Monthly Commitments so its Paid box can still be
+   ticked/un ticked for tracking, but its amount is NOT summed into the
+   commitment totals (KPI, table footer, Fixed/Unfixed chips) and ticking it
+   Paid never deducts from Balance Left or the brought-forward carry.
+   A one-time migration (touchNGoRestored) brings the row back into saves that
+   lost it while it was briefly removed altogether. */
 function isTouchNGoName(name) {
   const compact = String(name ?? "").toLowerCase().replace(/[^a-z]/g, "");
   return compact === "touchngo" || compact === "tng";
@@ -38,6 +39,7 @@ function seedState() {
     ["Motor", 280.00, "Fixed", "3 Years Left"],
     ["Pengasuh", 375.00, "Fixed", "Lifetime"],
     ["Parking", 100.00, "Fixed", "Work"],
+    ["TouchNGo", 100.00, "Fixed", "Work"],
     ["Hanna Insurance", 100.00, "Fixed", "Lifetime"],
     ["Xmax", 472.00, "Fixed", "7 Years Left"],
     ["Cuckoo", 33.50, "Fixed", "5 Years Left"],
@@ -50,6 +52,7 @@ function seedState() {
     ["SLoan", 266.55, "Fixed", "2 Years"],
   ];
   return {
+    touchNGoRestored: true,
     startMonth: currentMonthKey(),
     salary: { maybank: "", grabItems: [], otherItems: [] },
     commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, endDate: "", paidMonths: {}, toSayang: SAYANG_SEED.has(name), nonDeductible: isTouchNGoName(name) })),
@@ -134,7 +137,7 @@ function sanitizeState(parsed) {
   const clean = {
     startMonth,
     salary: normalizeSalary(parsed.salary, startMonth),
-    commitments: parsed.commitments.filter((c) => c && typeof c === "object" && !isTouchNGoName(c.name)).map((c) => ({
+    commitments: parsed.commitments.filter((c) => c && typeof c === "object").map((c) => ({
       id: String(c.id || uid()),
       name: String(c.name ?? ""),
       amount: (c.amount === "" || c.amount == null) ? "" : num(c.amount),
@@ -143,7 +146,7 @@ function sanitizeState(parsed) {
       endDate: /^\d{4}-\d{2}-\d{2}$/.test(String(c.endDate || "")) ? String(c.endDate) : "",
       paidMonths: cleanPaidMonths(c),
       toSayang: typeof c.toSayang === "boolean" ? c.toSayang : SAYANG_SEED.has(String(c.name ?? "")),
-      nonDeductible: typeof c.nonDeductible === "boolean" ? c.nonDeductible : isTouchNGoName(c.name),
+      nonDeductible: isTouchNGoName(c.name) ? true : (typeof c.nonDeductible === "boolean" ? c.nonDeductible : false),
     })),
     expenses: (Array.isArray(parsed.expenses) ? parsed.expenses : [])
       .filter((e) => e && typeof e === "object")
@@ -183,6 +186,19 @@ function sanitizeState(parsed) {
       e.note = note.split(" · ")[0].trim();
     }
   });
+  // One-time migration: saves that lost the TouchNGo row while it was briefly
+  // removed get it back (once — the flag stops it reappearing after a deliberate
+  // delete). Saves that still have the row just get the flag.
+  clean.touchNGoRestored = parsed.touchNGoRestored === true;
+  if (clean.commitments.some((c) => isTouchNGoName(c.name))) {
+    clean.touchNGoRestored = true;
+  } else if (!clean.touchNGoRestored) {
+    const row = { id: uid() + "TouchNGo", name: "TouchNGo", amount: 100, remark: "Fixed", duration: "Work", endDate: "", paidMonths: {}, toSayang: false, nonDeductible: true };
+    const parkingIdx = clean.commitments.findIndex((c) => String(c.name || "").trim().toLowerCase() === "parking");
+    if (parkingIdx >= 0) clean.commitments.splice(parkingIdx + 1, 0, row);
+    else clean.commitments.push(row);
+    clean.touchNGoRestored = true;
+  }
   // Recovery for older saves that lost their Sayang ticks: if nothing is ticked,
   // re-tick the original sheet rows that make up Total Transfer — Sayang.
   if (!clean.commitments.some((c) => c.toSayang)) {
@@ -725,7 +741,7 @@ els.commitBody.addEventListener("click", (e) => {
     const name = tr.querySelector('[data-field="name"]').value.trim();
     if (!name) { alert("Please enter a purpose for this commitment."); focusCommitmentField(id, "name"); return; }
     item.name = name;
-    if (isTouchNGoName(name)) item.nonDeductible = true;
+    item.nonDeductible = isTouchNGoName(name);
     item.amount = tr.querySelector('[data-field="amount"]').value;
     item.remark = tr.querySelector('[data-field="remark"]').value;
     item.duration = tr.querySelector('[data-field="duration"]').value.trim();
