@@ -22,8 +22,9 @@ const SAYANG_SEED = new Set(["Sayang", "Rumah", "Motor", "Pengasuh", "Hanna Insu
    A one-time migration (touchNGoRestored) brings the row back into saves that
    lost it while it was briefly removed altogether. */
 function isTouchNGoName(name) {
-  const compact = String(name ?? "").toLowerCase().replace(/[^a-z]/g, "");
-  return compact === "touchngo" || compact === "tng";
+  // Any TouchNGo/TNG-style name counts ("TouchNGo", "Touch N Go", "TnG",
+  // "TNG Topup", ...), so the row is recognised however it was renamed.
+  return /touch\s*'?\s*n\s*go|(^|[^a-z])tng([^a-z]|$)/i.test(String(name ?? ""));
 }
 function isNonDeductible(c) {
   return !!(c && c.nonDeductible);
