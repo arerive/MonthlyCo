@@ -22,12 +22,21 @@ const SAYANG_SEED = new Set(["Sayang", "Rumah", "Motor", "Pengasuh", "Hanna Insu
    A one-time migration (touchNGoRestored) brings the row back into saves that
    lost it while it was briefly removed altogether. */
 function isTouchNGoName(name) {
-  // Any TouchNGo/TNG-style name counts ("TouchNGo", "Touch N Go", "TnG",
-  // "TNG Topup", ...), so the row is recognised however it was renamed.
-  return /touch\s*'?\s*n\s*go|(^|[^a-z])tng([^a-z]|$)/i.test(String(name ?? ""));
+  // Any TouchNGo/TNG-style name counts ("TouchNGo", "Touch & Go", "Touch and Go",
+  // "TnG", "TNG Topup", "TnGo", ...), so the row is recognised however renamed.
+  return /touch\s*(?:'?\s*n|&|and)?\s*go|(^|[^a-z])tngo?([^a-z]|$)/i.test(String(name ?? ""));
 }
 function isNonDeductible(c) {
   return !!(c && c.nonDeductible);
+}
+/* A row counts as TouchNGo if it is flagged non-deductible, if its name looks
+   like TouchNGo/TNG, or if it is the original seeded row (its id ends with
+   "TouchNGo") even after being renamed to something else entirely. */
+function isTouchNGoRow(c) {
+  if (!c || typeof c !== "object") return false;
+  if (isNonDeductible(c)) return true;
+  if (String(c.id || "").endsWith("TouchNGo")) return true;
+  return isTouchNGoName(c.name);
 }
 
 /* Seeded from the user's spreadsheet screenshot. */
@@ -147,7 +156,7 @@ function sanitizeState(parsed) {
       endDate: /^\d{4}-\d{2}-\d{2}$/.test(String(c.endDate || "")) ? String(c.endDate) : "",
       paidMonths: cleanPaidMonths(c),
       toSayang: typeof c.toSayang === "boolean" ? c.toSayang : SAYANG_SEED.has(String(c.name ?? "")),
-      nonDeductible: isTouchNGoName(c.name) ? true : (typeof c.nonDeductible === "boolean" ? c.nonDeductible : false),
+      nonDeductible: isTouchNGoRow(c),
     })),
     expenses: (Array.isArray(parsed.expenses) ? parsed.expenses : [])
       .filter((e) => e && typeof e === "object")
@@ -191,7 +200,7 @@ function sanitizeState(parsed) {
   // removed get it back (once — the flag stops it reappearing after a deliberate
   // delete). Saves that still have the row just get the flag.
   clean.touchNGoRestored = parsed.touchNGoRestored === true;
-  if (clean.commitments.some((c) => isTouchNGoName(c.name))) {
+  if (clean.commitments.some((c) => isTouchNGoRow(c))) {
     clean.touchNGoRestored = true;
   } else if (!clean.touchNGoRestored) {
     const row = { id: uid() + "TouchNGo", name: "TouchNGo", amount: 100, remark: "Fixed", duration: "Work", endDate: "", paidMonths: {}, toSayang: false, nonDeductible: true };
@@ -492,7 +501,7 @@ function renderCommitments() {
       </td>
       <td class="cell-duration"><input type="text" data-field="duration" value="${esc(c.duration)}" aria-label="Duration" placeholder="Lifetime, 2 Years…"><input type="date" class="duration-date" data-field="endDate" value="${esc(c.endDate || "")}" aria-label="End date for auto countdown" title="End date — Duration will auto-count down to this date"></td>
       <td class="cell-paid">${paidCell}</td>
-      <td class="cell-sayang"><label class="sayang-toggle" title="Tick to include this row in Total Transfer — Sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"> Sayang</label></td>
+      <td class="cell-sayang"><label class="sayang-toggle" title="Tick to include this row in Total Transfer — Sayang"><input type="checkbox" class="sayang-check" data-field="toSayang" ${c.toSayang ? "checked" : ""} aria-label="Include in Total Transfer — Sayang"> Sayang</label><br><label class="sayang-toggle no-total-toggle" title="Tick to keep this row out of commitment totals and balance deductions"><input type="checkbox" class="no-total-check" data-field="nonDeductible" ${c.nonDeductible ? "checked" : ""} aria-label="Exclude this row from commitment totals"> No total</label></td>
       <td><div class="row-actions">
         <button type="button" class="small-btn save-btn" data-action="save">Save</button>
         <button type="button" class="small-btn" data-action="cancel">Cancel</button>
@@ -503,7 +512,7 @@ function renderCommitments() {
     <tr data-id="${c.id}" class="${isPaid ? "is-paid" : ""}">
       <td class="cell-no">${i + 1}</td>
       <td class="cell-name">${esc(c.name) || "—"}</td>
-      <td class="cell-amount" ${isNonDeductible(c) ? 'title="Not deducted from salary or balance"' : ""}>${c.amount === "" || c.amount == null ? "—" : fmt(num(c.amount))}</td>
+      <td class="cell-amount" ${isNonDeductible(c) ? 'title="Not summed in commitment totals and not deducted from balance"' : ""}>${c.amount === "" || c.amount == null ? "—" : fmt(num(c.amount))}</td>
       <td class="cell-remark"><span class="remark-pill ${c.remark === "Fixed" ? "fixed" : "unfixed"}">${esc(c.remark)}</span></td>
       <td class="cell-duration" ${c.endDate ? `title="Ends ${esc(c.endDate)}"` : ""}>${esc(displayDuration(c))}</td>
       <td class="cell-paid">${paidCell}</td>
@@ -742,7 +751,7 @@ els.commitBody.addEventListener("click", (e) => {
     const name = tr.querySelector('[data-field="name"]').value.trim();
     if (!name) { alert("Please enter a purpose for this commitment."); focusCommitmentField(id, "name"); return; }
     item.name = name;
-    item.nonDeductible = isTouchNGoName(name);
+    item.nonDeductible = tr.querySelector('[data-field="nonDeductible"]').checked || isTouchNGoName(name) || String(item.id || "").endsWith("TouchNGo");
     item.amount = tr.querySelector('[data-field="amount"]').value;
     item.remark = tr.querySelector('[data-field="remark"]').value;
     item.duration = tr.querySelector('[data-field="duration"]').value.trim();
