@@ -102,10 +102,10 @@ GitHub (see below) so the same data appears on every device.
 
 ## Android app (APK)
 
-MontlyCo also installs on Android as a regular app: the same web files wrapped
+MonthlyCo also installs on Android as a regular app: the same web files wrapped
 with Capacitor, built by GitHub Actions (`.github/workflows/build-android-apk.yml`)
 whenever the web app changes on `main`. Download the APK from the latest
-**Build Android APK** run's **Artifacts** (`MontlyCo-APK`), unzip, and install
+**Build Android APK** run's **Artifacts** (`MonthlyCo-APK`), unzip, and install
 it on the phone — see [APK_BUILD.md](APK_BUILD.md) for full instructions,
 including bringing your existing GitHub-Synced data into the app and building
 it yourself with Android Studio.

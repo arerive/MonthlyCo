@@ -4,7 +4,7 @@ name: Build Android APK
 # styles.css that GitHub Pages serves, wrapped with Capacitor.
 # Runs automatically on changes to the web app (on main), or manually from
 # the Actions tab via "Run workflow". Download the result from the run's
-# Artifacts section (MontlyCo-APK). See APK_BUILD.md.
+# Artifacts section (MonthlyCo-APK). See APK_BUILD.md.
 
 on:
   workflow_dispatch:
@@ -73,7 +73,7 @@ jobs:
             keytool -genkeypair -keystore "$HOME/.android/debug.keystore" \
               -storepass android -alias androiddebugkey -keypass android \
               -keyalg RSA -keysize 2048 -validity 36500 \
-              -dname "CN=MontlyCo,O=MontlyCo,C=MY"
+              -dname "CN=MonthlyCo,O=MonthlyCo,C=MY"
           fi
 
       - name: Install dependencies
@@ -101,7 +101,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MontlyCo-APK
+          name: MonthlyCo-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90

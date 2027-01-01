@@ -270,7 +270,7 @@ function save() {
    never written into the exported/synced data file) ---------- */
 const SYNC_KEY = "montlyco_github_sync_v1";
 const SYNC_GIST_FILE = "montlyco-data.json";
-const SYNC_GIST_DESC = "Monthly Commitments (MontlyCo) sync data";
+const SYNC_GIST_DESC = "Monthly Commitments (MonthlyCo) sync data";
 function loadSyncConfig() {
   const empty = { token: "", gistId: "", login: "", lastSyncedAt: "" };
   try {
@@ -1181,7 +1181,7 @@ async function pushToGitHub() {
 async function pullFromGitHub() {
   if (!syncConfig.token) throw new Error("No GitHub token connected yet.");
   const gist = await findSyncGist();
-  if (!gist) throw new Error("No MontlyCo sync data found on GitHub yet — press Save on your other device first.");
+  if (!gist) throw new Error("No MonthlyCo sync data found on GitHub yet — press Save on your other device first.");
   const file = gist.files[SYNC_GIST_FILE];
   let text = file.content || "";
   if (file.truncated && file.raw_url) {
