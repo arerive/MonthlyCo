@@ -184,8 +184,11 @@ function sanitizeState(parsed) {
         debtId: String(e.debtId || ""),
         debtCreatedMonth: MONTH_KEY_RE.test(String(e.debtCreatedMonth || "")) ? String(e.debtCreatedMonth) : "",
       })),
+    // Claims are the one exception to the Jan 2027 floor: a deliberately
+    // backdated claim (e.g. a Nov 2026 receipt entered later) is kept and
+    // shown under "Earlier claims" — see renderClaims.
     claims: (Array.isArray(parsed.claims) ? parsed.claims : [])
-      .filter((e) => e && typeof e === "object" && (!MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) || String(e.date).slice(0, 7) >= FLOOR_MONTH))
+      .filter((e) => e && typeof e === "object")
       .map((e) => ({
         id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
         date: String(e.date ?? ""), category: String(e.category || "Other"),
@@ -587,11 +590,14 @@ function renderExpenses(list) {
 function renderClaims() {
   const ym = els.month.value || currentMonthKey();
   const monthClaims = claimsForMonth(ym).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const earlierClaims = state.claims
+    .filter((e) => MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) && String(e.date).slice(0, 7) < FLOOR_MONTH)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const total = monthClaims.reduce((a, c) => a + num(c.amount), 0);
   const claimTotalSide = $("claimTotalSide");
   if (claimTotalSide) claimTotalSide.textContent = fmt(total);
   $("claimListTitle").textContent = `Claims in ${monthName(ym)}`;
-  els.claimList.innerHTML = monthClaims.map((e) => `
+  const claimItemHtml = (e) => `
     <div class="expense-item" data-id="${e.id}">
       <div class="expense-item-main">
         <div class="expense-item-title">${esc(e.title)} <span class="expense-cat">${esc(e.category || "Other")}</span></div>
@@ -605,8 +611,12 @@ function renderClaims() {
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
       </div>
-    </div>`).join("");
-  els.claimEmpty.style.display = monthClaims.length ? "none" : "";
+    </div>`;
+  els.claimList.innerHTML = monthClaims.map(claimItemHtml).join("")
+    + (earlierClaims.length
+      ? `<h4 class="claims-earlier-title">Earlier claims (before ${monthName(FLOOR_MONTH)})</h4>` + earlierClaims.map(claimItemHtml).join("")
+      : "");
+  els.claimEmpty.style.display = monthClaims.length || earlierClaims.length ? "none" : "";
 }
 
 /* ---------- render: debts (sums up on its own card only — never touches salary/balance) ---------- */
@@ -994,6 +1004,11 @@ els.claimForm.addEventListener("submit", (e) => {
   } else {
     state.claims.push({ id: uid(), ...data });
   }
+  // Jump the month picker to the claim's month so it is visible in the list
+  // (like expenses). Pre-Jan-2027 claims stay on the current month and show
+  // under "Earlier claims" instead (see renderClaims).
+  const claimMonth = String(data.date || "").slice(0, 7);
+  if (MONTH_KEY_RE.test(claimMonth) && claimMonth >= FLOOR_MONTH) els.month.value = claimMonth;
   save(); resetClaimForm(); renderClaims(); renderSummary();
 });
 
