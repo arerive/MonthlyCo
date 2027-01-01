@@ -28,7 +28,7 @@ GitHub (see below) so the same data appears on every device.
   to later months (see the Balance Left note). An older save's single repeating
   Maybank amount becomes one entry in its start month.
 - **Database starts January 2027** — data from before January 2027 is removed on
-  load/import/sync (earlier salary entries and Paid ticks; claims and expenses dated before January 2027 are the exception — a newly added backdated claim/expense is kept and shown on its page (expenses counted only in their own month; pre-2027 claims count toward the selected month’s Total - Credit Card (once Paid, they also deduct), with no separate heading);
+  load/import/sync (earlier salary entries and Paid ticks; claims and expenses dated before January 2027 are the exception — a newly added backdated claim/expense is kept and shown on its page (expenses counted only in their own month; unpaid pre-2027 claims count toward the selected month’s Total - Credit Card (tapping Paid deducts them from the box and from Balance Left), with no separate heading);
   debts created before then start at January 2027 with their amount still owed),
   and the month picker starts at January 2027.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
@@ -63,16 +63,17 @@ GitHub (see below) so the same data appears on every device.
 - **My Claim** — a card before My Debt for claims paid by **Card** only (title,
   amount, date, category, note) with the same add/edit/delete flow as expenses,
   plus a **Paid** button on every claim. The **Total - Credit Card** box at the top
-  of the card (like My Debt's Total Debt) keeps the total of **all** claims in the
-  month (paid + unpaid), but a claim deducts **nothing** from Balance Left until
-  its Paid button is tapped: tapping Paid moves the claim under a “Paid claims”
-  section below the unpaid ones (tap **Unpaid** on a paid claim to undo) and
-  deducts its amount in the claim's month only (claims do not carry forward).
-  Adding a claim dated in another month jumps the month picker to that month so
-  it is visible; a claim dated before January 2027 counts toward the selected
-  month’s Total - Credit Card alongside that month’s claims, with no separate
-  earlier heading. The Total box auto-sums live as you type the amount, and
-  whenever claims are added, edited, deleted or the month changes.
+  of the card (like My Debt's Total Debt) shows the total of the month's **unpaid**
+  claims, and a claim deducts **nothing** from Balance Left until its Paid button
+  is tapped: tapping Paid deducts the claim from the box **and** from Balance Left
+  (in the claim's month only — claims do not carry forward) and moves it under a
+  “Paid claims” section below the unpaid ones (tap **Unpaid** on a paid claim to
+  undo, which puts it back in the box total and stops the deduction). Adding a
+  claim dated in another month jumps the month picker to that month so it is
+  visible; a claim dated before January 2027 counts toward the selected month’s
+  Total - Credit Card alongside that month’s claims, with no separate earlier
+  heading. The Total box auto-sums live as you type the amount, and whenever
+  claims are added, marked paid/unpaid, edited, deleted or the month changes.
 - **My Debt** — a separate card for what you owe (title, amount owed, optional due
   date, manually-typed lender/bank, note) with the same add/edit/delete flow as
   expenses. It only sums up on its own card — debts never deduct from salary or
@@ -91,7 +92,7 @@ GitHub (see below) so the same data appears on every device.
   Balance Left exactly equal to Total Salary. Until then, an unpaid debt is brought forward: it deducts from each
   later month's brought-forward balance. Debts are edited with the **Edit** button.
 - **Balance Left KPI + salary allocation bar** — always shows
-  `Brought forward + Salary − Paid commitments − Expenses − Total - Credit Card`, turning red if you overspend.
+  `Brought forward + Salary − Paid commitments − Expenses − Paid claims`, turning red if you overspend.
 - **Month picker** — commitments & salary repeat every month; expenses, claims
   and Paid ticks are tracked per month, so you can review any past month.
   Expenses do not bring forward to the next month; claims deduct only in their
