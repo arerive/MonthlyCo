@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=34">
+<link rel="stylesheet" href="styles.css?v=35">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -13,7 +13,7 @@
 <header class="topbar">
   <div class="wrap topbar-inner">
     <div class="topbar-brand">
-      <button class="btn btn-ghost nav-toggle" id="navToggleBtn" type="button" aria-controls="sideMenu" aria-expanded="false" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
+      <button class="btn btn-ghost nav-toggle" id="navToggleBtn" type="button" aria-controls="sideMenu" aria-expanded="false" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div>
         <p class="eyebrow">Personal finance</p>
         <h1>Monthly Commitments</h1>
@@ -26,10 +26,6 @@
       <div class="btn-row">
         <button class="btn btn-ghost" id="saveBtn" type="button" title="Save on this device and sync to GitHub (Ctrl+S)">Save</button>
         <button class="btn btn-ghost" id="githubSyncBtn" type="button" title="Connect a GitHub token to sync this data across devices">GitHub Sync</button>
-        <button class="btn btn-ghost" id="exportDataBtn" type="button" title="Download all your data as a file you can import on another device">Export Data</button>
-        <button class="btn btn-ghost" id="importDataBtn" type="button" title="Load data previously exported on another device">Import Data</button>
-        <input type="file" id="importFile" accept="application/json,.json" hidden>
-        <button class="btn btn-ghost danger-ghost" id="resetBtn" type="button">Reset data</button>
       </div>
       <span class="sync-status" id="syncStatus" role="status"></span>
     </div>
@@ -63,6 +59,11 @@
   <button class="side-link" type="button" data-route="debts">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5h.01M18 14.5h.01"/></svg>
     <span>My Debt</span>
+  </button>
+  <p class="drawer-group">General</p>
+  <button class="side-link" type="button" data-route="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19"/></svg>
+    <span>Settings</span>
   </button>
   <p class="drawer-note">Pick a page and this menu closes automatically — or tap the dark area outside it.</p>
 </aside>
@@ -382,6 +383,19 @@
 
   <p class="footer-note">Press <b>Save</b> at the top to sync to GitHub across devices. <span id="saveStatus" role="status"></span></p>
 
+
+  <!-- ===== SETTINGS ===== -->
+  <section class="panel" data-view-section="settings" aria-labelledby="settingsTitle">
+    <h2 id="settingsTitle">Settings</h2>
+    <p class="settings-desc">Move your data in or out of this device. Everyday saving and GitHub Sync stay in the top bar — this page is for backups, moving data, and starting over.</p>
+    <div class="btn-row settings-actions">
+      <button class="btn btn-ghost" id="exportDataBtn" type="button" title="Download all your data as a file you can import on another device">Export Data</button>
+      <button class="btn btn-ghost" id="importDataBtn" type="button" title="Load data previously exported on another device">Import Data</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button class="btn btn-ghost danger-ghost" id="resetBtn" type="button">Reset data</button>
+    </div>
+    <p class="field-note settings-note">Export Data downloads everything as a file you can import on another device. Reset data asks for confirmation, then restores the original spreadsheet data and clears this device&rsquo;s saved data — export first if you might need the current data back.</p>
+  </section>
 </main>
 
 
@@ -411,6 +425,6 @@
     </div>
   </dialog>
 
-<script src="app.js?v=34"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>

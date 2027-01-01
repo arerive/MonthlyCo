@@ -282,9 +282,11 @@ body.nav-locked{overflow:hidden}
 .side-link.is-active{background:#1d1802;border-color:#3f3410;border-left-color:var(--gold);color:var(--gold)}
 .side-link.is-active svg{color:var(--gold)}
 .drawer-note{color:var(--muted);font-size:12.5px;line-height:1.5;margin:18px 8px 0}
-@media (max-width:480px){
-  .nav-toggle span{display:none}
-}
 @media (prefers-reduced-motion:reduce){
   .side-menu,.side-backdrop{transition:none}
 }
+
+/* Settings page */
+.settings-desc{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.55}
+.settings-actions .btn{flex:1 1 160px}
+.settings-note{margin-top:14px}

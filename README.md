@@ -89,7 +89,7 @@ GitHub (see below) so the same data appears on every device.
   carry forward as debt.
 - **Pages + side menu** — **Dashboard** (the default home page) shows the summary
   KPIs, allocation bar and Monthly Salary. Monthly Commitments, My Expenses,
-  My Claim and My Debt each live on their own page, opened from the slide-in
+  My Claim, My Debt and Settings (Export Data, Import Data, Reset data) each live on their own page, opened from the slide-in
   side menu (the **Menu** button at the top-left; pages are grouped under
   “Manage”). The menu collapses automatically when you choose a page, tap the
   dark area outside it, press its × button, or press Escape. The current page
@@ -109,7 +109,7 @@ GitHub (see below) so the same data appears on every device.
   it. Later edits do not auto-upload — press Save when you want them synced.
 - **Export/Import Data** (a JSON file of everything — import it on
   another device/browser to access the same data there), and **Reset** (back to
-  the original spreadsheet data) in the header. Data auto-saves in the browser
+  the original spreadsheet data) on the Settings page (side menu → General → Settings). Data auto-saves in the browser
   even without GitHub connected.
 
 ## Android app (APK)
