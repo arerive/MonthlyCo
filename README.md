@@ -28,7 +28,7 @@ GitHub (see below) so the same data appears on every device.
   to later months (see the Balance Left note). An older save's single repeating
   Maybank amount becomes one entry in its start month.
 - **Database starts January 2027** — data from before January 2027 is removed on
-  load/import/sync (earlier salary entries and Paid ticks; claims and expenses dated before January 2027 are the exception — a newly added backdated claim/expense is kept and shown on its page (expenses counted only in their own month; paid pre-2027 claims are included in the selected month’s Total - Credit Card, with no separate heading);
+  load/import/sync (earlier salary entries and Paid ticks; claims and expenses dated before January 2027 are the exception — a newly added backdated claim/expense is kept and shown on its page (expenses counted only in their own month; pre-2027 claims count toward the selected month’s Total - Credit Card (once Paid, they also deduct), with no separate heading);
   debts created before then start at January 2027 with their amount still owed),
   and the month picker starts at January 2027.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
@@ -62,17 +62,17 @@ GitHub (see below) so the same data appears on every device.
   “Earlier expenses” and is not counted in the selected month’s total.
 - **My Claim** — a card before My Debt for claims paid by **Card** only (title,
   amount, date, category, note) with the same add/edit/delete flow as expenses,
-  plus a **Paid** button on every claim. A claim deducts **nothing** until its
-  Paid button is tapped: tapping Paid sums it into the **Total - Credit Card** box
-  at the top of the card and deducts it from Balance Left in the claim's month
-  only (claims do not carry forward), and the claim moves under a “Paid claims”
-  section below the unpaid ones (tap **Unpaid** on a paid claim to undo). Adding a
-  claim dated in another month jumps the month picker to that month so it is
-  visible; a claim dated before January 2027, once Paid, is included in the
-  selected month’s Total - Credit Card alongside that month’s claims, with no
-  separate earlier heading. The Total - Credit Card box updates live while editing
-  a paid claim's amount, and whenever claims are marked paid/unpaid, added, edited,
-  deleted or the month changes.
+  plus a **Paid** button on every claim. The **Total - Credit Card** box at the top
+  of the card (like My Debt's Total Debt) keeps the total of **all** claims in the
+  month (paid + unpaid), but a claim deducts **nothing** from Balance Left until
+  its Paid button is tapped: tapping Paid moves the claim under a “Paid claims”
+  section below the unpaid ones (tap **Unpaid** on a paid claim to undo) and
+  deducts its amount in the claim's month only (claims do not carry forward).
+  Adding a claim dated in another month jumps the month picker to that month so
+  it is visible; a claim dated before January 2027 counts toward the selected
+  month’s Total - Credit Card alongside that month’s claims, with no separate
+  earlier heading. The Total box auto-sums live as you type the amount, and
+  whenever claims are added, edited, deleted or the month changes.
 - **My Debt** — a separate card for what you owe (title, amount owed, optional due
   date, manually-typed lender/bank, note) with the same add/edit/delete flow as
   expenses. It only sums up on its own card — debts never deduct from salary or
