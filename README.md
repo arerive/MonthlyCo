@@ -28,7 +28,7 @@ GitHub (see below) so the same data appears on every device.
   to later months (see the Balance Left note). An older save's single repeating
   Maybank amount becomes one entry in its start month.
 - **Database starts January 2027** — data from before January 2027 is removed on
-  load/import/sync (earlier expenses, salary entries and Paid ticks; claims dated before January 2027 are the exception — a newly added backdated claim is kept and shown under “Earlier claims” on the My Claim page;
+  load/import/sync (earlier salary entries and Paid ticks; claims and expenses dated before January 2027 are the exception — a newly added backdated claim/expense is kept and shown under “Earlier claims”/“Earlier expenses” on its page, counted only in its own month;
   debts created before then start at January 2027 with their amount still owed),
   and the month picker starts at January 2027.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
@@ -55,6 +55,11 @@ GitHub (see below) so the same data appears on every device.
 - **My Expenses** — add a purchase when you spend (title, amount, date, category,
   paid-from Maybank/Grab/CIMB/Touch ’n Go/Cash/Atome/Shopee, note). Entries are edited with
   the **Edit** button or deleted; totals and per-source breakdowns update instantly.
+  Expenses are capped to their own month only — they deduct from Balance Left in
+  that month and never bring forward to the next month (unpaid debt is the one
+  that carries). Adding/editing an expense dated in another month jumps the month
+  picker to that month; a backdated expense before January 2027 appears under
+  “Earlier expenses” and is not counted in the selected month’s total.
 - **My Claim** — a card before My Debt for claims paid by **Card** only (title,
   amount, date, category, note) with the same add/edit/delete flow as expenses.
   Claims are tracked per month like expenses: the **Total - Credit Card** box at

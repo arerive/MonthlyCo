@@ -174,8 +174,11 @@ function sanitizeState(parsed) {
       toSayang: typeof c.toSayang === "boolean" ? c.toSayang : SAYANG_SEED.has(String(c.name ?? "")),
       nonDeductible: isTouchNGoRow(c),
     })),
+    // Expenses dated before Jan 2027 are kept like claims (shown under
+    // "Earlier expenses") — but they still count ONLY in their own month and
+    // are never brought forward into the next month's balance.
     expenses: (Array.isArray(parsed.expenses) ? parsed.expenses : [])
-      .filter((e) => e && typeof e === "object" && (!MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) || String(e.date).slice(0, 7) >= FLOOR_MONTH))
+      .filter((e) => e && typeof e === "object")
       .map((e) => ({
         id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
         date: String(e.date ?? ""), category: String(e.category || "Other"),
@@ -566,8 +569,12 @@ function focusCommitmentField(id, field) {
 
 /* ---------- render: expenses list ---------- */
 function renderExpenses(list) {
+  const ym = els.month.value || currentMonthKey();
+  const earlierExpenses = ym >= FLOOR_MONTH ? state.expenses
+    .filter((e) => MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) && String(e.date).slice(0, 7) < FLOOR_MONTH)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date))) : [];
   const sorted = [...list].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  els.expenseList.innerHTML = sorted.map((e) => `
+  const expenseItemHtml = (e) => `
     <div class="expense-item" data-id="${e.id}">
       <div class="expense-item-main">
         <div class="expense-item-title">${esc(e.title)} <span class="expense-cat">${esc(e.category || "Other")}</span></div>
@@ -580,8 +587,12 @@ function renderExpenses(list) {
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
       </div>
-    </div>`).join("");
-  els.expenseEmpty.style.display = sorted.length ? "none" : "";
+    </div>`;
+  els.expenseList.innerHTML = sorted.map(expenseItemHtml).join("")
+    + (earlierExpenses.length
+      ? `<h4 class="expenses-earlier-title">Earlier expenses (before ${monthName(FLOOR_MONTH)})</h4>` + earlierExpenses.map(expenseItemHtml).join("")
+      : "");
+  els.expenseEmpty.style.display = sorted.length || earlierExpenses.length ? "none" : "";
 }
 
 /* ---------- render: claims (per month like expenses — the Total - Credit Card box at the
@@ -590,9 +601,9 @@ function renderExpenses(list) {
 function renderClaims() {
   const ym = els.month.value || currentMonthKey();
   const monthClaims = claimsForMonth(ym).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  const earlierClaims = state.claims
+  const earlierClaims = ym >= FLOOR_MONTH ? state.claims
     .filter((e) => MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) && String(e.date).slice(0, 7) < FLOOR_MONTH)
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    .sort((a, b) => String(b.date).localeCompare(String(a.date))) : [];
   const total = monthClaims.reduce((a, c) => a + num(c.amount), 0);
   const claimTotalSide = $("claimTotalSide");
   if (claimTotalSide) claimTotalSide.textContent = fmt(total);
@@ -858,9 +869,13 @@ els.form.addEventListener("submit", (e) => {
     if (ex) Object.assign(ex, data);
   } else {
     state.expenses.push({ id: uid(), ...data });
-    // Jump the month picker to that purchase's month so it is visible
-    els.month.value = data.date.slice(0, 7);
   }
+  // Jump the month picker to that purchase's month so it is visible (like
+  // claims). Pre-Jan-2027 expenses stay on the current month and show under
+  // "Earlier expenses" instead; either way an expense counts only in its
+  // own month and never brings forward.
+  const expenseMonth = String(data.date || "").slice(0, 7);
+  if (MONTH_KEY_RE.test(expenseMonth) && expenseMonth >= FLOOR_MONTH) els.month.value = expenseMonth;
   save(); resetExpenseForm();
 });
 
