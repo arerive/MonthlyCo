@@ -1,6 +1,6 @@
-# MontlyCo as an Android app (APK)
+# MonthlyCo as an Android app (APK)
 
-Yes — MontlyCo can be installed on Android as a regular app. It is the **same**
+Yes — MonthlyCo can be installed on Android as a regular app. It is the **same**
 `index.html` / `app.js` / `styles.css` wrapped in a native Android shell with
 [Capacitor](https://capacitorjs.com/), so there is no separate mobile codebase
 to maintain. The app works offline (the web files are bundled inside the APK);
@@ -14,13 +14,13 @@ APK automatically whenever the web app changes on `main`:
 1. On the GitHub repo, open the **Actions** tab.
 2. Open the latest **Build Android APK** run with a green ✓ (or press
    **Run workflow** to build one on demand).
-3. Under **Artifacts**, download **MontlyCo-APK** — a zip containing
+3. Under **Artifacts**, download **MonthlyCo-APK** — a zip containing
    `app-debug.apk`.
 4. Unzip it and copy `app-debug.apk` to your phone (USB, WhatsApp, Drive…).
 5. Tap the APK to install. Android may ask you to allow installs from that
    source (Files/Chrome) — allow it, then tap **Install**.
 
-MontlyCo (gold **M** icon) now sits on your home screen like any other app.
+MonthlyCo (gold **M** icon) now sits on your home screen like any other app.
 
 ### First launch and your existing data
 
