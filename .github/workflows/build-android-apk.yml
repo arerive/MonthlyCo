@@ -44,8 +44,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest runners already ship the Android SDK + cmdline-tools;
+      # install just the platform/build-tools versions Capacitor 6 targets
+      # (compileSdk 34) instead of relying on a third-party setup action.
+      - name: Install Android SDK packages
+        run: |
+          SDK_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER="$(command -v sdkmanager || echo "$SDK_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          echo "Using sdkmanager: $SDKMANAGER ($SDK_HOME)"
+          "$SDKMANAGER" --version
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       # Keep one stable debug signing key across builds (in the Actions
       # cache, never in the repo) so a new APK can be installed over the
