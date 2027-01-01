@@ -28,7 +28,7 @@ GitHub (see below) so the same data appears on every device.
   to later months (see the Balance Left note). An older save's single repeating
   Maybank amount becomes one entry in its start month.
 - **Database starts January 2027** — data from before January 2027 is removed on
-  load/import/sync (earlier salary entries and Paid ticks; claims and expenses dated before January 2027 are the exception — a newly added backdated claim/expense is kept and shown on its page (expenses counted only in their own month; unpaid pre-2027 claims count toward the selected month’s Total - Credit Card (tapping Paid deducts them from the box and from Balance Left), with no separate heading);
+  load/import/sync (earlier salary entries and Paid ticks; claims, expenses and savings dated before January 2027 are the exception — a newly added backdated claim/expense/saving is kept and shown on its page (expenses and savings counted only in their own month; unpaid pre-2027 claims count toward the selected month’s Total - Credit Card (tapping Paid deducts them from the box and from Balance Left), with no separate heading);
   debts created before then start at January 2027 with their amount still owed),
   and the month picker starts at January 2027.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
@@ -74,6 +74,12 @@ GitHub (see below) so the same data appears on every device.
   Total - Credit Card alongside that month’s claims, with no separate earlier
   heading. The Total box auto-sums live as you type the amount, and whenever
   claims are added, marked paid/unpaid, edited, deleted or the month changes.
+- **Savings** — its own page (side menu) with a card on the Dashboard after
+  Balance Left showing this month's savings (and % of salary). Add savings
+  entries (what for, amount, date, note): the month's total deducts from
+  Balance Left in that month only, like expenses (no carry-forward).
+  Adding/editing savings dated in another month jumps the month picker to
+  that month so it is visible.
 - **My Debt** — a separate card for what you owe (title, amount owed, optional due
   date, manually-typed lender/bank, note) with the same add/edit/delete flow as
   expenses. It only sums up on its own card — debts never deduct from salary or
@@ -92,15 +98,16 @@ GitHub (see below) so the same data appears on every device.
   Balance Left exactly equal to Total Salary. Until then, an unpaid debt is brought forward: it deducts from each
   later month's brought-forward balance. Debts are edited with the **Edit** button.
 - **Balance Left KPI + salary allocation bar** — always shows
-  `Brought forward + Salary − Paid commitments − Expenses − Paid claims`, turning red if you overspend.
+  `Brought forward + Salary − Paid commitments − Expenses − Paid claims − Savings`, turning red if you overspend.
 - **Month picker** — commitments & salary repeat every month; expenses, claims
   and Paid ticks are tracked per month, so you can review any past month.
-  Expenses do not bring forward to the next month; claims deduct only in their
-  own month and only once marked Paid (see My Claim); unpaid debt does bring
-  forward (see above).
+  Expenses and savings do not bring forward to the next month; savings deduct
+  in their own month when entered; claims deduct only in their own month and
+  only once marked Paid (see My Claim); unpaid debt does bring forward
+  (see above).
 - **Pages + side menu** — **Dashboard** (the default home page) shows the summary
   KPIs, allocation bar and Monthly Salary. Monthly Commitments, My Expenses,
-  My Claim, My Debt and Settings (Export Data, Import Data, Reset data) each live on their own page, opened from the slide-in
+  My Claim, Savings, My Debt and Settings (Export Data, Import Data, Reset data) each live on their own page, opened from the slide-in
   side menu (the stripes button at the top-left — on phones/APK the header title moves into the drawer, leaving only that button at the top; pages are grouped under
   “Manage”). The menu collapses automatically when you choose a page, tap the
   dark area outside it, press its × button, or press Escape. The current page
