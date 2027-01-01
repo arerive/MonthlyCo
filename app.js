@@ -71,6 +71,7 @@ function seedState() {
     commitments: rows.map(([name, amount, remark, duration]) => ({ id: uid() + name, name, amount, remark, duration, endDate: "", paidMonths: {}, toSayang: SAYANG_SEED.has(name), nonDeductible: isTouchNGoName(name) })),
     expenses: [],
     claims: [],
+    savings: [],
     debts: [],
   };
 }
@@ -198,6 +199,13 @@ function sanitizeState(parsed) {
         date: String(e.date ?? ""), category: String(e.category || "Other"),
         source: "Card", note: String(e.note ?? ""), paid: e.paid === true,
       })),
+    // Savings: like expenses — kept whatever the date, counted only in their own month.
+    savings: (Array.isArray(parsed.savings) ? parsed.savings : [])
+      .filter((e) => e && typeof e === "object")
+      .map((e) => ({
+        id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
+        date: String(e.date ?? ""), note: String(e.note ?? ""),
+      })),
     debts: (Array.isArray(parsed.debts) ? parsed.debts : [])
       .filter((x) => x && typeof x === "object")
       .map((x) => ({
@@ -253,6 +261,7 @@ let editingExpenseId = null;
 let editingCommitmentId = null;
 let editingDebtId = null;
 let editingClaimId = null;
+let editingSavingsId = null;
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -262,6 +271,7 @@ const els = {
   form: $("expenseForm"), expDate: $("expDate"),
   debtForm: $("debtForm"), debtList: $("debtList"), debtEmpty: $("debtEmpty"),
   claimForm: $("claimForm"), claimList: $("claimList"), claimEmpty: $("claimEmpty"), clDate: $("clDate"),
+  savingsForm: $("savingsForm"), savingsList: $("savingsList"), savingsEmpty: $("savingsEmpty"), svDate: $("svDate"),
 };
 
 function save() {
@@ -485,16 +495,17 @@ function totals() {
   const monthClaims = claimsForMonth(ym);
   const unpaidClaimTotal = unpaidClaimTotalForMonth(ym); // unpaid counted claims — the Total - Credit Card box
   const paidClaimTotal = paidClaimTotalForMonth(ym); // Paid claims only — the part that deducts
+  const savingsTotal = savingsForMonth(ym).reduce((a, e) => a + num(e.amount), 0); // this month's savings (deducts like expenses)
   const carryParts = computeCarryComponents(ym);
   const carryForward = carryParts.total;
-  // Balance Left deducts only PAID commitments (tick Paid to deduct) + this month's expenses
+  // Balance Left deducts only PAID commitments (tick Paid to deduct) + this month's expenses + savings
   // + the PAID portion of Total - Credit Card (the box shows the unpaid total — tapping Paid
   // deducts the claim from the box AND from Balance Left); claims count in their own month,
   // no carry-forward, plus whatever was left over from previous months brought forward.
-  const balance = carryForward + salaryTotal - paidTotal - expenseTotal - paidClaimTotal;
+  const balance = carryForward + salaryTotal - paidTotal - expenseTotal - paidClaimTotal - savingsTotal;
   return {
     ym, deductibleCount: deductibleCommitments.length, commitmentTotal, fixedTotal, unfixedTotal, paidTotal, paidCount, unpaidTotal,
-    sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, unpaidClaimTotal, paidClaimTotal, monthClaims, carryForward, carrySalaryPaid: carryParts.salaryPaid, debtBroughtForwardAmt: carryParts.debt,
+    sayangItems, sayangTotal, salaryTotal, expenseTotal, monthExpenses, unpaidClaimTotal, paidClaimTotal, savingsTotal, monthClaims, carryForward, carrySalaryPaid: carryParts.salaryPaid, debtBroughtForwardAmt: carryParts.debt,
     balance,
     afterCommitments: salaryTotal - paidTotal,
   };
@@ -508,6 +519,10 @@ function expensesForMonth(month) {
 function claimsForMonth(month) {
   if (!month) return state.claims;
   return state.claims.filter((e) => String(e.date || "").startsWith(month));
+}
+function savingsForMonth(month) {
+  if (!month) return state.savings;
+  return state.savings.filter((e) => String(e.date || "").startsWith(month));
 }
 /* Claims counted for a month: that month's own claims plus, for
    Jan-2027-or-later views, every pre-Jan-2027 (earlier) claim. The Total -
@@ -663,6 +678,33 @@ function renderClaims() {
   els.claimEmpty.style.display = allClaims.length ? "none" : "";
 }
 
+/* ---------- render: savings (this month's entries; the total deducts from Balance Left
+   in its own month only, like expenses — no paid/unpaid step) ---------- */
+function renderSavings() {
+  const ym = els.month.value || currentMonthKey();
+  const items = savingsForMonth(ym).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const total = items.reduce((a, e) => a + num(e.amount), 0);
+  const side = $("savingsTotalSide");
+  if (side) side.textContent = fmt(total);
+  $("savingsMonthLabel").textContent = `Savings \u2014 ${monthName(ym)}`;
+  $("savingsListTitle").textContent = `Savings in ${monthName(ym)}`;
+  els.savingsList.innerHTML = items.map((e) => `
+    <div class="expense-item" data-id="${e.id}">
+      <div class="expense-item-main">
+        <div class="expense-item-title">${esc(e.title)}</div>
+        <div class="expense-meta">${esc(e.date)}${e.note ? " \u00b7 " + esc(e.note) : ""}</div>
+      </div>
+      <div class="expense-amount">
+        <strong>\u2212 ${fmt(num(e.amount))}</strong>
+        <div class="expense-actions">
+          <button type="button" class="small-btn" data-action="edit">Edit</button>
+          <button type="button" class="small-btn del" data-action="delete">Delete</button>
+        </div>
+      </div>
+    </div>`).join("");
+  els.savingsEmpty.style.display = items.length ? "none" : "";
+}
+
 /* Live auto-sum: while typing a claim amount, the Total - Credit Card box
    previews the selected month's UNPAID total with the typed amount included
    (a new claim is unpaid; editing an unpaid claim swaps its old amount for
@@ -753,6 +795,10 @@ function renderSummary() {
   $("kpiExpenses").textContent = fmt(t.expenseTotal);
   $("kpiBalance").textContent = fmt(t.balance);
   $("kpiBalanceNote").textContent = t.carryForward !== 0 ? `Includes ${fmt(t.carryForward)} brought forward` : "";
+  $("kpiSavings").textContent = fmt(t.savingsTotal);
+  $("kpiSavingsNote").textContent = t.savingsTotal > 0
+    ? (t.salaryTotal > 0 ? `${Math.round(t.savingsTotal / t.salaryTotal * 100)}% of salary` : "Saved this month")
+    : "";
   $("balanceCard").title = t.carryForward !== 0
     ? `Brought forward breakdown — previous months (salary − paid commitments): ${fmt(t.carrySalaryPaid)}; debts brought forward: ${fmt(-t.debtBroughtForwardAmt)}`
     : "";
@@ -761,8 +807,8 @@ function renderSummary() {
 
   // Allocation bar (this month's salary: paid commitments + expenses + left in hand)
   const pct = (v) => (t.salaryTotal > 0 ? Math.min(100, Math.max(0, (v / t.salaryTotal) * 100)) : 0);
-  const cPct = pct(t.paidTotal), ePct = pct(t.expenseTotal), clPct = pct(t.paidClaimTotal);
-  const lPct = Math.max(0, 100 - cPct - ePct - clPct);
+  const cPct = pct(t.paidTotal), ePct = pct(t.expenseTotal), clPct = pct(t.paidClaimTotal), sPct = pct(t.savingsTotal);
+  const lPct = Math.max(0, 100 - cPct - ePct - clPct - sPct);
   $("allocCommit").style.width = cPct + "%";
   $("allocExpense").style.width = ePct + "%";
   $("allocLeft").style.width = lPct + "%";
@@ -1127,7 +1173,69 @@ els.claimList.addEventListener("click", (e) => {
 });
 
 /* ---------- month picker ---------- */
-els.month.addEventListener("change", () => { renderCommitments(); renderClaims(); renderSalaryItems(); renderDebts(); renderSummary(); });
+/* ---------- savings: add / edit / delete (deducts from Balance Left in its own month) ---------- */
+function resetSavingsForm() {
+  editingSavingsId = null;
+  els.savingsForm.reset();
+  els.svDate.value = todayISO();
+  $("savingsFormTitle").textContent = "+ Add savings";
+  $("svSubmitBtn").textContent = "Add savings";
+  $("svCancelEdit").hidden = true;
+  renderSavings();
+}
+
+els.savingsForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const title = $("svTitle").value.trim();
+  const amount = num($("svAmount").value);
+  if (!title || amount <= 0) { alert("Please enter what you are saving for and an amount above RM 0."); return; }
+  const data = {
+    title, amount,
+    date: els.svDate.value || todayISO(),
+    note: $("svNote").value.trim(),
+  };
+  if (editingSavingsId) {
+    const sv = state.savings.find((x) => x.id === editingSavingsId);
+    if (sv) Object.assign(sv, data);
+  } else {
+    state.savings.push({ id: uid(), ...data });
+  }
+  // Jump the month picker to the savings month so it is visible (like
+  // expenses/claims). Pre-Jan-2027 savings stay on the current month; either
+  // way savings count only in their own month and never bring forward.
+  const savingsMonth = String(data.date || "").slice(0, 7);
+  if (MONTH_KEY_RE.test(savingsMonth) && savingsMonth >= FLOOR_MONTH) els.month.value = savingsMonth;
+  save(); resetSavingsForm(); renderSavings(); renderSummary();
+});
+
+$("svCancelEdit").addEventListener("click", resetSavingsForm);
+
+els.savingsList.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-action]"); if (!btn) return;
+  const wrap = btn.closest(".expense-item");
+  const sv = state.savings.find((x) => x.id === wrap.dataset.id); if (!sv) return;
+  if (btn.dataset.action === "delete") {
+    if (!confirm(`Delete savings \u201c${sv.title}\u201d (${fmt(num(sv.amount))})? It will be added back to your balance.`)) return;
+    state.savings = state.savings.filter((x) => x.id !== sv.id);
+    if (editingSavingsId === sv.id) resetSavingsForm();
+    save(); renderSavings(); renderSummary();
+  } else if (btn.dataset.action === "edit") {
+    editingSavingsId = sv.id;
+    $("svTitle").value = sv.title; $("svAmount").value = sv.amount;
+    els.svDate.value = sv.date || todayISO();
+    $("svNote").value = sv.note || "";
+    $("savingsFormTitle").textContent = "\u270f\ufe0f Edit savings";
+    $("svSubmitBtn").textContent = "Save changes";
+    $("svCancelEdit").hidden = false;
+    if (els.savingsForm.scrollIntoView) els.savingsForm.scrollIntoView({ behavior: "smooth", block: "center" });
+    $("svTitle").focus();
+  }
+});
+
+// Dashboard Savings card -> open the Savings page
+$("savingsCard").addEventListener("click", () => { location.hash = "#/savings"; });
+
+els.month.addEventListener("change", () => { renderCommitments(); renderClaims(); renderSavings(); renderSalaryItems(); renderDebts(); renderSummary(); });
 
 /* ---------- import / reset ---------- */
 /* ---------- export / import all data (move the same data between devices) ---------- */
@@ -1157,9 +1265,11 @@ $("importFile").addEventListener("change", async (e) => {
     editingExpenseId = null;
     editingDebtId = null;
     editingClaimId = null;
+    editingSavingsId = null;
     resetExpenseForm();
     resetDebtForm();
     resetClaimForm();
+    resetSavingsForm();
     save();
     init(false);
     alert("Data imported successfully — the same data now shows on this device.");
@@ -1174,9 +1284,11 @@ $("resetBtn").addEventListener("click", () => {
   editingCommitmentId = null;
   editingDebtId = null;
   editingClaimId = null;
+  editingSavingsId = null;
   resetDebtForm();
   resetExpenseForm();
   resetClaimForm();
+  resetSavingsForm();
   save(); init(false);
 });
 
@@ -1286,9 +1398,11 @@ async function pullFromGitHub() {
   editingExpenseId = null;
   editingDebtId = null;
   editingClaimId = null;
+  editingSavingsId = null;
   resetExpenseForm();
   resetDebtForm();
   resetClaimForm();
+  resetSavingsForm();
   save();
   init(false);
   syncConfig.lastSyncedAt = new Date().toISOString();
@@ -1432,9 +1546,11 @@ function init(keepMonth = true) {
   }
   els.expDate.value = todayISO();
   els.clDate.value = todayISO();
+  els.svDate.value = todayISO();
   renderSalaryItems();
   renderCommitments();
   renderClaims();
+  renderSavings();
   renderDebts();
   renderSummary();
   updateSyncStatus();
@@ -1449,12 +1565,13 @@ function init(keepMonth = true) {
    the menu is tapped, via its close button, or on Escape. The current page
    is kept in the URL hash (#/dashboard, #/commitments, ...) so refresh and
    the browser back button stay on that page. */
-const ROUTES = ["dashboard", "commitments", "expenses", "claims", "debts", "settings"];
+const ROUTES = ["dashboard", "commitments", "expenses", "claims", "savings", "debts", "settings"];
 const ROUTE_TITLES = {
   dashboard: "Monthly Commitments — Dashboard",
   commitments: "Monthly Commitments — Monthly Commitments",
   expenses: "Monthly Commitments — My Expenses",
   claims: "Monthly Commitments — My Claim",
+  savings: "Monthly Commitments — Savings",
   debts: "Monthly Commitments — My Debt",
   settings: "Monthly Commitments — Settings",
 };

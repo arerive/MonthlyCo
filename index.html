@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=45">
+<link rel="stylesheet" href="styles.css?v=46">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
@@ -56,6 +56,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5L8 21l-2-1.5z"/><path d="M9 8h6M9 12h6"/></svg>
     <span>My Claim</span>
   </button>
+  <button class="side-link" type="button" data-route="savings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
+    <span>Savings</span>
+  </button>
   <button class="side-link" type="button" data-route="debts">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5h.01M18 14.5h.01"/></svg>
     <span>My Debt</span>
@@ -88,6 +92,11 @@
       <span class="kpi-label">⚖️ Balance Left</span>
       <strong class="kpi-value" id="kpiBalance">RM 0.00</strong>
       <span class="kpi-note" id="kpiBalanceNote"></span>
+    </article>
+    <article class="kpi" id="savingsCard" title="Open the Savings page">
+      <span class="kpi-label">🏦 Savings this month</span>
+      <strong class="kpi-value" id="kpiSavings">RM 0.00</strong>
+      <span class="kpi-note" id="kpiSavingsNote"></span>
     </article>
   </section>
 
@@ -333,6 +342,54 @@
   </section>
 
   <!-- ===== DEBT ===== -->
+  <!-- ===== SAVINGS ===== -->
+  <section class="panel" data-view-section="savings" aria-labelledby="savingsTitle">
+    <div class="panel-head">
+      <h2 id="savingsTitle">Savings</h2>
+      <div class="salary-total">
+        <span id="savingsMonthLabel">Savings this month</span>
+        <strong id="savingsTotalSide">RM 0.00</strong>
+      </div>
+    </div>
+
+    <div class="expense-grid">
+      <form class="expense-form" id="savingsForm">
+        <h3 id="savingsFormTitle">+ Add savings</h3>
+        <label class="field">
+          <span>What are you saving for? *</span>
+          <input type="text" id="svTitle" required placeholder="e.g. Emergency fund" autocomplete="off">
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Amount (RM) *</span>
+            <input type="number" id="svAmount" required min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+          </label>
+          <label class="field">
+            <span>Date</span>
+            <input type="date" id="svDate">
+          </label>
+        </div>
+        <label class="field">
+          <span>Note <em>(optional)</em></span>
+          <input type="text" id="svNote" placeholder="e.g. pay myself first…" autocomplete="off">
+        </label>
+        <div class="btn-row">
+          <button class="btn btn-gold" type="submit" id="svSubmitBtn">Add savings</button>
+          <button class="btn btn-ghost" type="button" id="svCancelEdit" hidden>Cancel edit</button>
+        </div>
+      </form>
+
+      <div class="expense-list-wrap">
+        <div class="expense-list-head">
+          <h3 id="savingsListTitle">Savings</h3>
+        </div>
+        <div id="savingsList" class="expense-list"></div>
+        <p class="empty-state" id="savingsEmpty">🏦 No savings recorded for this month yet.</p>
+      </div>
+    </div>
+    <p class="footer-note">Savings deduct from Balance Left in the month you save — like expenses, they count only in their own month.</p>
+  </section>
+
   <section class="panel" data-view-section="debts" aria-labelledby="debtTitle">
     <div class="panel-head">
       <h2 id="debtTitle">My Debt</h2>
@@ -425,6 +482,6 @@
     </div>
   </dialog>
 
-<script src="app.js?v=45"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>
