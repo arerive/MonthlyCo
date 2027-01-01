@@ -65,7 +65,7 @@ GitHub (see below) so the same data appears on every device.
   Claims are tracked per month like expenses: the **Total - Credit Card** box at
   the top of the card (like My Debt's Total Debt) deducts from Balance Left in the
   claim's month only —
-  claims do not carry forward. Adding a claim dated in another month jumps the month picker to that month so it is visible; a claim dated before January 2027 appears under “Earlier claims” and is not counted in the selected month’s total. A **To Debt** button on each claim transfers an
+  claims do not carry forward. Adding a claim dated in another month jumps the month picker to that month so it is visible; a claim dated before January 2027 appears under “Earlier claims” (with its own subtotal in the heading) and is not counted in the selected month’s total. The Total - Credit Card box auto-sums live as you type the amount, and whenever claims are added, edited, deleted or the month changes. A **To Debt** button on each claim transfers an
   unpaid claim into My Debt (lender “Card”), where it then carries forward
   until Paid.
 - **My Debt** — a separate card for what you owe (title, amount owed, optional due
