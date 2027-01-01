@@ -604,6 +604,7 @@ function renderClaims() {
   const earlierClaims = ym >= FLOOR_MONTH ? state.claims
     .filter((e) => MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) && String(e.date).slice(0, 7) < FLOOR_MONTH)
     .sort((a, b) => String(b.date).localeCompare(String(a.date))) : [];
+  const earlierTotal = earlierClaims.reduce((a, c) => a + num(c.amount), 0);
   const total = monthClaims.reduce((a, c) => a + num(c.amount), 0);
   const claimTotalSide = $("claimTotalSide");
   if (claimTotalSide) claimTotalSide.textContent = fmt(total);
@@ -625,10 +626,36 @@ function renderClaims() {
     </div>`;
   els.claimList.innerHTML = monthClaims.map(claimItemHtml).join("")
     + (earlierClaims.length
-      ? `<h4 class="claims-earlier-title">Earlier claims (before ${monthName(FLOOR_MONTH)})</h4>` + earlierClaims.map(claimItemHtml).join("")
+      ? `<h4 class="claims-earlier-title">Earlier claims (before ${monthName(FLOOR_MONTH)}) — ${fmt(earlierTotal)}</h4>` + earlierClaims.map(claimItemHtml).join("")
       : "");
   els.claimEmpty.style.display = monthClaims.length || earlierClaims.length ? "none" : "";
 }
+
+/* Live auto-sum: while typing a claim amount, the Total - Credit Card box
+   previews the selected month's total with the typed amount included (in
+   Edit mode the claim's old amount is swapped for the typed one). Claims
+   whose effective month is not the selected month — or are pre-Jan-2027
+   earlier claims — do not change the preview; on submit the picker jumps
+   to a >=Jan-2027 claim month and renderClaims sets the real total. */
+function updateClaimTotalPreview() {
+  const side = $("claimTotalSide");
+  if (!side) return;
+  const ym = els.month.value || currentMonthKey();
+  const monthTotal = claimsForMonth(ym).reduce((a, c) => a + num(c.amount), 0);
+  const typed = num($("clAmount").value);
+  const dateMonth = String(els.clDate.value || "").slice(0, 7);
+  const editing = editingClaimId ? state.claims.find((x) => x.id === editingClaimId) : null;
+  const effectiveMonth = MONTH_KEY_RE.test(dateMonth) ? dateMonth : (editing ? String(editing.date || "").slice(0, 7) : ym);
+  let preview = monthTotal;
+  if (effectiveMonth >= FLOOR_MONTH && effectiveMonth === ym) {
+    preview += typed;
+    if (editing && String(editing.date || "").startsWith(ym)) preview -= num(editing.amount);
+  }
+  side.textContent = fmt(preview);
+}
+$("clAmount").addEventListener("input", updateClaimTotalPreview);
+$("clDate").addEventListener("change", updateClaimTotalPreview);
+$("clDate").addEventListener("input", updateClaimTotalPreview);
 
 /* ---------- render: debts (sums up on its own card only — never touches salary/balance) ---------- */
 function renderDebts() {
@@ -1001,6 +1028,7 @@ function resetClaimForm() {
   $("claimFormTitle").textContent = "+ Add a claim";
   $("clSubmitBtn").textContent = "Add claim";
   $("clCancelEdit").hidden = true;
+  renderClaims();
 }
 
 els.claimForm.addEventListener("submit", (e) => {
