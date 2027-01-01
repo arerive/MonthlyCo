@@ -28,7 +28,7 @@ GitHub (see below) so the same data appears on every device.
   to later months (see the Balance Left note). An older save's single repeating
   Maybank amount becomes one entry in its start month.
 - **Database starts January 2027** — data from before January 2027 is removed on
-  load/import/sync (earlier salary entries and Paid ticks; claims and expenses dated before January 2027 are the exception — a newly added backdated claim/expense is kept and shown under “Earlier claims”/“Earlier expenses” on its page, counted only in its own month;
+  load/import/sync (earlier salary entries and Paid ticks; claims and expenses dated before January 2027 are the exception — a newly added backdated claim/expense is kept and shown on its page (expenses counted only in their own month; pre-2027 claims are included in the selected month’s Total - Credit Card, with no separate heading);
   debts created before then start at January 2027 with their amount still owed),
   and the month picker starts at January 2027.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
@@ -65,7 +65,7 @@ GitHub (see below) so the same data appears on every device.
   Claims are tracked per month like expenses: the **Total - Credit Card** box at
   the top of the card (like My Debt's Total Debt) deducts from Balance Left in the
   claim's month only —
-  claims do not carry forward. Adding a claim dated in another month jumps the month picker to that month so it is visible; a claim dated before January 2027 appears under “Earlier claims” (with its own subtotal in the heading) and is not counted in the selected month’s total. The Total - Credit Card box auto-sums live as you type the amount, and whenever claims are added, edited, deleted or the month changes. A **To Debt** button on each claim transfers an
+  claims do not carry forward. Adding a claim dated in another month jumps the month picker to that month so it is visible; a claim dated before January 2027 is included in the selected month’s Total - Credit Card alongside that month’s claims, with no separate earlier heading. The Total - Credit Card box auto-sums live as you type the amount, and whenever claims are added, edited, deleted or the month changes. A **To Debt** button on each claim transfers an
   unpaid claim into My Debt (lender “Card”), where it then carries forward
   until Paid.
 - **My Debt** — a separate card for what you owe (title, amount owed, optional due

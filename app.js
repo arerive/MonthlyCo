@@ -176,7 +176,8 @@ function sanitizeState(parsed) {
     })),
     // Expenses dated before Jan 2027 are kept like claims (shown under
     // "Earlier expenses") — but they still count ONLY in their own month and
-    // are never brought forward into the next month's balance.
+    // are never brought forward into the next month's balance. (Claims are
+    // different: pre-2027 claims are included in the selected month's total.)
     expenses: (Array.isArray(parsed.expenses) ? parsed.expenses : [])
       .filter((e) => e && typeof e === "object")
       .map((e) => ({
@@ -189,7 +190,7 @@ function sanitizeState(parsed) {
       })),
     // Claims are the one exception to the Jan 2027 floor: a deliberately
     // backdated claim (e.g. a Nov 2026 receipt entered later) is kept and
-    // shown under "Earlier claims" — see renderClaims.
+    // included in the selected month's Total - Credit Card — see renderClaims.
     claims: (Array.isArray(parsed.claims) ? parsed.claims : [])
       .filter((e) => e && typeof e === "object")
       .map((e) => ({
@@ -482,7 +483,7 @@ function totals() {
   const monthExpenses = expensesForMonth(ym);
   const expenseTotal = monthExpenses.reduce((a, e) => a + num(e.amount), 0);
   const monthClaims = claimsForMonth(ym);
-  const claimTotal = monthClaims.reduce((a, e) => a + num(e.amount), 0);
+  const claimTotal = claimTotalForMonth(ym);
   const carryParts = computeCarryComponents(ym);
   const carryForward = carryParts.total;
   // Balance Left deducts only PAID commitments (tick Paid to deduct) + this month's expenses
@@ -505,6 +506,21 @@ function expensesForMonth(month) {
 function claimsForMonth(month) {
   if (!month) return state.claims;
   return state.claims.filter((e) => String(e.date || "").startsWith(month));
+}
+/* Claims counted in a month's Total - Credit Card: that month's own claims
+   plus, for Jan-2027-or-later views, every pre-Jan-2027 (earlier) claim —
+   earlier claims are included in the top total whenever they were added,
+   with no separate earlier heading/subtotal. */
+function countedClaimsForMonth(month) {
+  const own = claimsForMonth(month);
+  if (!MONTH_KEY_RE.test(month || "") || month < FLOOR_MONTH) return own;
+  return own.concat(state.claims.filter((e) => {
+    const m = String(e.date || "").slice(0, 7);
+    return MONTH_KEY_RE.test(m) && m < FLOOR_MONTH;
+  }));
+}
+function claimTotalForMonth(month) {
+  return countedClaimsForMonth(month).reduce((a, e) => a + num(e.amount), 0);
 }
 
 /* Solid-filled SVG icons for the commitment row actions (pencil slanted like a forward slash). */
@@ -595,8 +611,8 @@ function renderExpenses(list) {
   els.expenseEmpty.style.display = sorted.length || earlierExpenses.length ? "none" : "";
 }
 
-/* ---------- render: claims (per month like expenses — the Total - Credit Card box at the
-   top of the card deducts from Balance Left in the claim's month only, no carry-forward;
+/* ---------- render: claims (selected month's claims plus pre-Jan-2027 earlier claims,
+   all summed into the Total - Credit Card box at the top of the card;
    the To Debt button moves an unpaid claim into My Debt) ---------- */
 function renderClaims() {
   const ym = els.month.value || currentMonthKey();
@@ -604,8 +620,7 @@ function renderClaims() {
   const earlierClaims = ym >= FLOOR_MONTH ? state.claims
     .filter((e) => MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) && String(e.date).slice(0, 7) < FLOOR_MONTH)
     .sort((a, b) => String(b.date).localeCompare(String(a.date))) : [];
-  const earlierTotal = earlierClaims.reduce((a, c) => a + num(c.amount), 0);
-  const total = monthClaims.reduce((a, c) => a + num(c.amount), 0);
+  const total = claimTotalForMonth(ym);
   const claimTotalSide = $("claimTotalSide");
   if (claimTotalSide) claimTotalSide.textContent = fmt(total);
   $("claimListTitle").textContent = `Claims in ${monthName(ym)}`;
@@ -624,32 +639,32 @@ function renderClaims() {
         </div>
       </div>
     </div>`;
-  els.claimList.innerHTML = monthClaims.map(claimItemHtml).join("")
-    + (earlierClaims.length
-      ? `<h4 class="claims-earlier-title">Earlier claims (before ${monthName(FLOOR_MONTH)}) — ${fmt(earlierTotal)}</h4>` + earlierClaims.map(claimItemHtml).join("")
-      : "");
+  els.claimList.innerHTML = monthClaims.map(claimItemHtml).join("") + earlierClaims.map(claimItemHtml).join("");
   els.claimEmpty.style.display = monthClaims.length || earlierClaims.length ? "none" : "";
 }
 
 /* Live auto-sum: while typing a claim amount, the Total - Credit Card box
    previews the selected month's total with the typed amount included (in
-   Edit mode the claim's old amount is swapped for the typed one). Claims
-   whose effective month is not the selected month — or are pre-Jan-2027
-   earlier claims — do not change the preview; on submit the picker jumps
-   to a >=Jan-2027 claim month and renderClaims sets the real total. */
+   Edit mode the claim's old amount is swapped for the typed one). A typed
+   claim counts in the preview when its effective month is the selected
+   month or a pre-Jan-2027 earlier month (earlier claims are included in
+   the selected month's total); other-month claims preview on submit, when
+   the picker jumps to their >=Jan-2027 month and renderClaims sets the
+   real total. */
 function updateClaimTotalPreview() {
   const side = $("claimTotalSide");
   if (!side) return;
   const ym = els.month.value || currentMonthKey();
-  const monthTotal = claimsForMonth(ym).reduce((a, c) => a + num(c.amount), 0);
+  const monthTotal = claimTotalForMonth(ym);
   const typed = num($("clAmount").value);
   const dateMonth = String(els.clDate.value || "").slice(0, 7);
   const editing = editingClaimId ? state.claims.find((x) => x.id === editingClaimId) : null;
   const effectiveMonth = MONTH_KEY_RE.test(dateMonth) ? dateMonth : (editing ? String(editing.date || "").slice(0, 7) : ym);
   let preview = monthTotal;
-  if (effectiveMonth >= FLOOR_MONTH && effectiveMonth === ym) {
+  const counted = (m) => MONTH_KEY_RE.test(m || "") && (m === ym || (ym >= FLOOR_MONTH && m < FLOOR_MONTH));
+  if (counted(effectiveMonth)) {
     preview += typed;
-    if (editing && String(editing.date || "").startsWith(ym)) preview -= num(editing.amount);
+    if (editing && counted(String(editing.date || "").slice(0, 7))) preview -= num(editing.amount);
   }
   side.textContent = fmt(preview);
 }
@@ -1050,8 +1065,8 @@ els.claimForm.addEventListener("submit", (e) => {
     state.claims.push({ id: uid(), ...data });
   }
   // Jump the month picker to the claim's month so it is visible in the list
-  // (like expenses). Pre-Jan-2027 claims stay on the current month and show
-  // under "Earlier claims" instead (see renderClaims).
+  // (like expenses). Pre-Jan-2027 claims stay on the current month — they are
+  // included in that month's Total - Credit Card (see renderClaims).
   const claimMonth = String(data.date || "").slice(0, 7);
   if (MONTH_KEY_RE.test(claimMonth) && claimMonth >= FLOOR_MONTH) els.month.value = claimMonth;
   save(); resetClaimForm(); renderClaims(); renderSummary();
