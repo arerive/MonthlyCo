@@ -1,0 +1,9 @@
+# Android APK build (generated locally / in GitHub Actions, never committed)
+node_modules/
+www/
+android/
+ios/
+*.apk
+*.aab
+debug.keystore
+local.properties
