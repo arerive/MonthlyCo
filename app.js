@@ -196,7 +196,7 @@ function sanitizeState(parsed) {
       .map((e) => ({
         id: String(e.id || uid()), title: String(e.title ?? ""), amount: num(e.amount),
         date: String(e.date ?? ""), category: String(e.category || "Other"),
-        source: "Card", note: String(e.note ?? ""),
+        source: "Card", note: String(e.note ?? ""), paid: e.paid === true,
       })),
     debts: (Array.isArray(parsed.debts) ? parsed.debts : [])
       .filter((x) => x && typeof x === "object")
@@ -487,7 +487,8 @@ function totals() {
   const carryParts = computeCarryComponents(ym);
   const carryForward = carryParts.total;
   // Balance Left deducts only PAID commitments (tick Paid to deduct) + this month's expenses
-  // + this month's Total - Credit Card (claims count only in their own month — no carry-forward),
+  // + this month's Total - Credit Card — only claims marked Paid deduct (an unpaid claim deducts
+  // nothing until its Paid button is tapped); claims count in their own month, no carry-forward,
   // plus whatever was left over from previous months brought forward.
   const balance = carryForward + salaryTotal - paidTotal - expenseTotal - claimTotal;
   return {
@@ -509,8 +510,9 @@ function claimsForMonth(month) {
 }
 /* Claims counted in a month's Total - Credit Card: that month's own claims
    plus, for Jan-2027-or-later views, every pre-Jan-2027 (earlier) claim —
-   earlier claims are included in the top total whenever they were added,
-   with no separate earlier heading/subtotal. */
+   but only the ones marked Paid. Unpaid claims are listed (with a Paid button
+   on each) yet deduct nothing; tapping Paid sums the claim into this total
+   and deducts it from Balance Left. */
 function countedClaimsForMonth(month) {
   const own = claimsForMonth(month);
   if (!MONTH_KEY_RE.test(month || "") || month < FLOOR_MONTH) return own;
@@ -520,7 +522,9 @@ function countedClaimsForMonth(month) {
   }));
 }
 function claimTotalForMonth(month) {
-  return countedClaimsForMonth(month).reduce((a, e) => a + num(e.amount), 0);
+  return countedClaimsForMonth(month)
+    .filter((e) => e.paid === true)
+    .reduce((a, e) => a + num(e.amount), 0);
 }
 
 /* Solid-filled SVG icons for the commitment row actions (pencil slanted like a forward slash). */
@@ -611,15 +615,19 @@ function renderExpenses(list) {
   els.expenseEmpty.style.display = sorted.length || earlierExpenses.length ? "none" : "";
 }
 
-/* ---------- render: claims (selected month's claims plus pre-Jan-2027 earlier claims,
-   all summed into the Total - Credit Card box at the top of the card;
-   the To Debt button moves an unpaid claim into My Debt) ---------- */
+/* ---------- render: claims (selected month's claims plus pre-Jan-2027 earlier claims.
+   Unpaid claims list first, each with a Paid button — tapping Paid deducts the amount
+   from Balance Left. Paid claims sit in a "Paid claims" section below the unpaid ones
+   and are the only ones summed into the Total - Credit Card box at the top) ---------- */
 function renderClaims() {
   const ym = els.month.value || currentMonthKey();
   const monthClaims = claimsForMonth(ym).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const earlierClaims = ym >= FLOOR_MONTH ? state.claims
     .filter((e) => MONTH_KEY_RE.test(String(e.date || "").slice(0, 7)) && String(e.date).slice(0, 7) < FLOOR_MONTH)
     .sort((a, b) => String(b.date).localeCompare(String(a.date))) : [];
+  const allClaims = monthClaims.concat(earlierClaims);
+  const unpaidClaims = allClaims.filter((e) => e.paid !== true);
+  const paidClaims = allClaims.filter((e) => e.paid === true);
   const total = claimTotalForMonth(ym);
   const claimTotalSide = $("claimTotalSide");
   if (claimTotalSide) claimTotalSide.textContent = fmt(total);
@@ -627,30 +635,34 @@ function renderClaims() {
   const claimItemHtml = (e) => `
     <div class="expense-item" data-id="${e.id}">
       <div class="expense-item-main">
-        <div class="expense-item-title">${esc(e.title)} <span class="expense-cat">${esc(e.category || "Other")}</span></div>
+        <div class="expense-item-title">${esc(e.title)} <span class="expense-cat">${esc(e.category || "Other")}</span>${e.paid === true ? ' <span class="claim-paid-badge">Paid</span>' : ""}</div>
         <div class="expense-meta">${esc(e.date)} · Paid from ${esc(e.source || "Card")}${e.note ? " · " + esc(e.note) : ""}</div>
       </div>
       <div class="expense-amount claim-amount">
         <strong>− ${fmt(num(e.amount))}</strong>
         <div class="expense-actions">
+          ${e.paid === true
+            ? `<button type="button" class="small-btn" data-action="unpaid" title="Mark as unpaid (stops the deduction)" aria-label="Mark ${esc(e.title)} as unpaid">Unpaid</button>`
+            : `<button type="button" class="small-btn paid-btn" data-action="paid" title="Mark paid — deducts from Balance Left" aria-label="Mark ${esc(e.title)} as paid">Paid</button>`}
           <button type="button" class="small-btn" data-action="edit">Edit</button>
-          <button type="button" class="small-btn" data-action="to-debt" title="Transfer to My Debt" aria-label="Transfer ${esc(e.title)} to My Debt">To Debt</button>
           <button type="button" class="small-btn del" data-action="delete">Delete</button>
         </div>
       </div>
     </div>`;
-  els.claimList.innerHTML = monthClaims.map(claimItemHtml).join("") + earlierClaims.map(claimItemHtml).join("");
-  els.claimEmpty.style.display = monthClaims.length || earlierClaims.length ? "none" : "";
+  const paidTotal = paidClaims.reduce((a, e) => a + num(e.amount), 0);
+  const paidHtml = paidClaims.length
+    ? `<div class="claims-paid-title">Paid claims \u2014 ${fmt(paidTotal)}</div>` + paidClaims.map(claimItemHtml).join("")
+    : "";
+  els.claimList.innerHTML = unpaidClaims.map(claimItemHtml).join("") + paidHtml;
+  els.claimEmpty.style.display = allClaims.length ? "none" : "";
 }
 
-/* Live auto-sum: while typing a claim amount, the Total - Credit Card box
-   previews the selected month's total with the typed amount included (in
-   Edit mode the claim's old amount is swapped for the typed one). A typed
-   claim counts in the preview when its effective month is the selected
-   month or a pre-Jan-2027 earlier month (earlier claims are included in
-   the selected month's total); other-month claims preview on submit, when
-   the picker jumps to their >=Jan-2027 month and renderClaims sets the
-   real total. */
+/* Live auto-sum: while editing a PAID claim, the Total - Credit Card box
+   previews the selected month's paid total with the typed amount swapped in
+   for the old one. A brand-new claim is unpaid, so typing it never changes
+   the box (unpaid claims deduct nothing until Paid is tapped); a paid claim
+   typed into a non-counted month previews as leaving the total, and other
+   months show their real total on submit / month change. */
 function updateClaimTotalPreview() {
   const side = $("claimTotalSide");
   if (!side) return;
@@ -662,9 +674,9 @@ function updateClaimTotalPreview() {
   const effectiveMonth = MONTH_KEY_RE.test(dateMonth) ? dateMonth : (editing ? String(editing.date || "").slice(0, 7) : ym);
   let preview = monthTotal;
   const counted = (m) => MONTH_KEY_RE.test(m || "") && (m === ym || (ym >= FLOOR_MONTH && m < FLOOR_MONTH));
-  if (counted(effectiveMonth)) {
-    preview += typed;
-    if (editing && counted(String(editing.date || "").slice(0, 7))) preview -= num(editing.amount);
+  if (editing && editing.paid === true) {
+    if (counted(String(editing.date || "").slice(0, 7))) preview -= num(editing.amount);
+    if (counted(effectiveMonth)) preview += typed;
   }
   side.textContent = fmt(preview);
 }
@@ -1035,7 +1047,7 @@ els.debtList.addEventListener("click", (e) => {
   }
 });
 
-/* ---------- claims: add / edit / delete (like expenses; sums only in its own total row) ---------- */
+/* ---------- claims: add / edit / delete / mark paid (like expenses; only Paid claims sum into the total and deduct) ---------- */
 function resetClaimForm() {
   editingClaimId = null;
   els.claimForm.reset();
@@ -1065,8 +1077,8 @@ els.claimForm.addEventListener("submit", (e) => {
     state.claims.push({ id: uid(), ...data });
   }
   // Jump the month picker to the claim's month so it is visible in the list
-  // (like expenses). Pre-Jan-2027 claims stay on the current month — they are
-  // included in that month's Total - Credit Card (see renderClaims).
+  // (like expenses). Pre-Jan-2027 claims stay on the current month — once marked
+  // Paid they are included in that month's Total - Credit Card (see renderClaims).
   const claimMonth = String(data.date || "").slice(0, 7);
   if (MONTH_KEY_RE.test(claimMonth) && claimMonth >= FLOOR_MONTH) els.month.value = claimMonth;
   save(); resetClaimForm(); renderClaims(); renderSummary();
@@ -1094,21 +1106,12 @@ els.claimList.addEventListener("click", (e) => {
     $("clCancelEdit").hidden = false;
     if (els.claimForm.scrollIntoView) els.claimForm.scrollIntoView({ behavior: "smooth", block: "center" });
     $("clTitle").focus();
-  } else if (btn.dataset.action === "to-debt") {
-    // Unpaid claim → move it to My Debt (lender "Card", due date = claim date). Instant, no
-    // popup (like the debt Paid button). As a debt it then carries forward until Paid.
-    state.debts.push({
-      id: uid(),
-      title: cl.title,
-      amount: num(cl.amount),
-      due: cl.date || "",
-      lender: "Card",
-      note: cl.note || "",
-      createdMonth: clampYm(String(cl.date || "").slice(0, 7)),
-    });
-    state.claims = state.claims.filter((x) => x.id !== cl.id);
+  } else if (btn.dataset.action === "paid" || btn.dataset.action === "unpaid") {
+    // Paid → the claim deducts from Balance Left (via claimTotalForMonth) and moves
+    // under "Paid claims" below; Unpaid again stops the deduction. Instant, no popup.
+    cl.paid = btn.dataset.action === "paid";
     if (editingClaimId === cl.id) resetClaimForm();
-    save(); renderClaims(); renderDebts(); renderSummary();
+    save(); renderClaims(); renderSummary();
   }
 });
 
