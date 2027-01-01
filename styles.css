@@ -74,7 +74,9 @@ main.wrap{padding-top:20px;padding-bottom:8px}
 .salary-total strong{font-size:20px;color:var(--gold)}
 
 /* Salary */
-.salary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.salary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.maybank-card{grid-column:1/-1}
+.maybank-card .field{max-width:420px}
 .salary-card{background:var(--panel2);border:1px solid var(--line2);border-radius:var(--radius);padding:16px}
 .salary-name{margin:0 0 14px;font-size:18px;font-weight:800}
 .maybank-card .salary-name{color:var(--maybank)}
@@ -199,7 +201,9 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
   .kpis{grid-template-columns:1fr 1fr}
   .salary-grid,.expense-grid{grid-template-columns:1fr}
   .topbar-inner{align-items:flex-start}
-  .topbar-actions{align-items:flex-start}
+  .topbar-actions{align-items:flex-end;margin-left:auto;text-align:right}
+  .topbar-actions .btn-row{justify-content:flex-end}
+  .month-label{justify-content:flex-end}
   .salary-total{text-align:left}
 }
 @media (max-width:480px){

@@ -20,7 +20,7 @@ GitHub (see below) so the same data appears on every device.
   Sources** are multi-add cards (key in an amount — no labels, just the figure —
   and press **Add** or Enter; the amount joins that month's entry list and the box
   clears, so no figure sits in the box to mistouch). Each card sums its own
-  entries for that month, entries are deleted individually, and the lists scroll. **Maybank + Grab total + Other Sources total = Total
+  entries for that month, entries are deleted individually, and the lists scroll. On desktop the Maybank card spans the full-width top row, with Grab and Other Sources side by side below it; on phones all three stack in one column. **Maybank + Grab total + Other Sources total = Total
   Salary** for the selected month. **History is kept per month:** every
   Maybank/Grab/Other amount is stamped with its month, so use the month picker to
   review any past month's salary — switching months also shows that month's
