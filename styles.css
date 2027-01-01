@@ -172,7 +172,7 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
 .debt-amount strong{color:#f87171}
 .claim-amount strong{color:#f87171}
 .debt-bf{color:var(--gold);font-weight:700}
-.claims-earlier-title,.expenses-earlier-title{margin:16px 0 8px;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.expenses-earlier-title{margin:16px 0 8px;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .expense-actions{display:flex;gap:6px;justify-content:flex-end;margin-top:5px}
 .small-btn{background:none;border:1px solid var(--line2);color:var(--muted);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
 .small-btn:hover{color:var(--text);border-color:#555}
