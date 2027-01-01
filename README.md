@@ -28,7 +28,7 @@ GitHub (see below) so the same data appears on every device.
   to later months (see the Balance Left note). An older save's single repeating
   Maybank amount becomes one entry in its start month.
 - **Database starts January 2027** — data from before January 2027 is removed on
-  load/import/sync (earlier expenses, claims, salary entries and Paid ticks;
+  load/import/sync (earlier expenses, salary entries and Paid ticks; claims dated before January 2027 are the exception — a newly added backdated claim is kept and shown under “Earlier claims” on the My Claim page;
   debts created before then start at January 2027 with their amount still owed),
   and the month picker starts at January 2027.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
@@ -60,7 +60,7 @@ GitHub (see below) so the same data appears on every device.
   Claims are tracked per month like expenses: the **Total - Credit Card** box at
   the top of the card (like My Debt's Total Debt) deducts from Balance Left in the
   claim's month only —
-  claims do not carry forward. A **To Debt** button on each claim transfers an
+  claims do not carry forward. Adding a claim dated in another month jumps the month picker to that month so it is visible; a claim dated before January 2027 appears under “Earlier claims” and is not counted in the selected month’s total. A **To Debt** button on each claim transfers an
   unpaid claim into My Debt (lender “Card”), where it then carries forward
   until Paid.
 - **My Debt** — a separate card for what you owe (title, amount owed, optional due
