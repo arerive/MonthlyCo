@@ -43,7 +43,6 @@ main.wrap{padding-top:20px;padding-bottom:8px}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:3px}
 .kpi-label{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.kpi-label em{text-transform:none;font-weight:400}
 .kpi-value{font-size:clamp(20px,2.6vw,27px);font-weight:850;letter-spacing:-.01em}
 .kpi-note{font-size:12.5px;color:var(--muted)}
 .kpi-balance{border-color:#3f3410;background:linear-gradient(160deg,#1d1802,var(--panel))}

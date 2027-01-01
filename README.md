@@ -75,7 +75,7 @@ GitHub (see below) so the same data appears on every device.
   heading. The Total box auto-sums live as you type the amount, and whenever
   claims are added, marked paid/unpaid, edited, deleted or the month changes.
 - **Savings** — its own page (side menu) with a card on the Dashboard after
-  Balance Left showing this month's savings (and % of salary). Add savings
+  Balance Left showing this month's savings. Add savings
   entries (what for, amount, date, note): the month's total deducts from
   Balance Left in that month only, like expenses (no carry-forward).
   Adding/editing savings dated in another month jumps the month picker to
