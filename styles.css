@@ -200,10 +200,13 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
 @media (max-width:860px){
   .kpis{grid-template-columns:1fr 1fr}
   .salary-grid,.expense-grid{grid-template-columns:1fr}
-  .topbar-inner{align-items:flex-start}
-  .topbar-actions{align-items:flex-end;margin-left:auto;text-align:right}
+  .topbar-inner{align-items:flex-start;padding-top:12px;padding-bottom:12px}
+  .topbar-title{display:none}
+  .topbar-brand{flex:none}
+  .topbar-actions{flex:1 1 0;min-width:0;align-items:flex-end;margin-left:auto;text-align:right}
   .topbar-actions .btn-row{justify-content:flex-end}
   .month-label{justify-content:flex-end}
+  .sync-status{min-width:0;overflow-wrap:anywhere}
   .salary-total{text-align:left}
 }
 @media (max-width:480px){
@@ -277,6 +280,9 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
 body.nav-locked{overflow:hidden}
 .drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .drawer-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
+.drawer-titletext{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.drawer-appname{font-size:18px}
+.drawer-subtitle{font-size:12px;color:var(--muted);font-weight:600}
 .drawer-logo{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1.5px solid var(--gold);border-radius:50%;color:var(--gold);font-weight:800;flex:none}
 .drawer-close{font-size:22px;line-height:1;padding:4px 10px}
 .drawer-group{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:16px 8px 8px}
