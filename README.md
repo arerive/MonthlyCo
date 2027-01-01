@@ -90,7 +90,7 @@ GitHub (see below) so the same data appears on every device.
 - **Pages + side menu** — **Dashboard** (the default home page) shows the summary
   KPIs, allocation bar and Monthly Salary. Monthly Commitments, My Expenses,
   My Claim, My Debt and Settings (Export Data, Import Data, Reset data) each live on their own page, opened from the slide-in
-  side menu (the **Menu** button at the top-left; pages are grouped under
+  side menu (the stripes button at the top-left — on phones/APK the header title moves into the drawer, leaving only that button at the top; pages are grouped under
   “Manage”). The menu collapses automatically when you choose a page, tap the
   dark area outside it, press its × button, or press Escape. The current page
   is kept in the URL hash (`#/dashboard`, `#/commitments`, …), so refresh and
