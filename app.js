@@ -632,6 +632,7 @@ function renderClaims() {
 
 /* ---------- render: debts (sums up on its own card only — never touches salary/balance) ---------- */
 function renderDebts() {
+  const ym = els.month.value || currentMonthKey();
   const sorted = [...state.debts].sort((a, b) => String(a.due || "9999-12-31").localeCompare(String(b.due || "9999-12-31")));
   const total = state.debts.reduce((a, d) => a + num(d.amount), 0);
   $("debtTotalSide").textContent = fmt(total);
@@ -639,7 +640,7 @@ function renderDebts() {
     <div class="expense-item" data-id="${d.id}">
       <div class="expense-item-main">
         <div class="expense-item-title">${esc(d.title)} <span class="expense-cat">${esc(d.lender || "Other")}</span></div>
-        <div class="expense-meta">${d.due ? "Due " + esc(d.due) : "No due date"}${d.note ? " · " + esc(d.note) : ""}</div>
+        <div class="expense-meta">${d.due ? "Due " + esc(d.due) : "No due date"}${d.note ? " · " + esc(d.note) : ""}${d.createdMonth && d.createdMonth < ym ? ` · <span class="debt-bf">Bringing forward</span>` : ""}</div>
       </div>
       <div class="expense-amount debt-amount">
         <strong>${fmt(num(d.amount))}</strong>
@@ -925,15 +926,16 @@ els.debtForm.addEventListener("submit", (e) => {
     due: $("dbDue").value || "",
     lender: $("dbLender").value.trim() || "Other",
     note: $("dbNote").value.trim(),
-    createdMonth: els.month.value || currentMonthKey(),
   };
   if (editingDebtId) {
+    // Keep the original createdMonth: resetting it to the currently viewed
+    // month would stop an unsettled debt bringing forward in earlier months.
     const db = state.debts.find((x) => x.id === editingDebtId);
     if (db) Object.assign(db, data);
   } else {
-    state.debts.push({ id: uid(), ...data });
+    state.debts.push({ id: uid(), ...data, createdMonth: els.month.value || currentMonthKey() });
   }
-  save(); resetDebtForm(); renderDebts();
+  save(); resetDebtForm(); renderDebts(); renderSummary();
 });
 
 $("dbCancelEdit").addEventListener("click", () => { resetDebtForm(); });
@@ -976,7 +978,7 @@ els.debtList.addEventListener("click", (e) => {
     if (!confirm(`Delete debt “${db.title}” (${fmt(num(db.amount))})?`)) return;
     state.debts = state.debts.filter((x) => x.id !== db.id);
     if (editingDebtId === db.id) resetDebtForm();
-    save(); renderDebts();
+    save(); renderDebts(); renderSummary();
   } else if (btn.dataset.action === "edit") {
     editingDebtId = db.id;
     $("dbTitle").value = db.title; $("dbAmount").value = db.amount;
@@ -1059,7 +1061,7 @@ els.claimList.addEventListener("click", (e) => {
       due: cl.date || "",
       lender: "Card",
       note: cl.note || "",
-      createdMonth: MONTH_KEY_RE.test(String(cl.date || "").slice(0, 7)) ? String(cl.date).slice(0, 7) : (els.month.value || currentMonthKey()),
+      createdMonth: clampYm(String(cl.date || "").slice(0, 7)),
     });
     state.claims = state.claims.filter((x) => x.id !== cl.id);
     if (editingClaimId === cl.id) resetClaimForm();
@@ -1068,7 +1070,7 @@ els.claimList.addEventListener("click", (e) => {
 });
 
 /* ---------- month picker ---------- */
-els.month.addEventListener("change", () => { renderCommitments(); renderClaims(); renderSalaryItems(); renderSummary(); });
+els.month.addEventListener("change", () => { renderCommitments(); renderClaims(); renderSalaryItems(); renderDebts(); renderSummary(); });
 
 /* ---------- import / reset ---------- */
 /* ---------- export / import all data (move the same data between devices) ---------- */

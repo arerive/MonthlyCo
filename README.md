@@ -71,7 +71,7 @@ GitHub (see below) so the same data appears on every device.
 - **My Debt** — a separate card for what you owe (title, amount owed, optional due
   date, manually-typed lender/bank, note) with the same add/edit/delete flow as
   expenses. It only sums up on its own card — debts never deduct from salary or
-  balance. Each available debt has a **Paid** button: click it and enter the amount
+  balance. An unsettled debt is **brought forward** and deducted from Balance Left in every month after its creation month (marked “Bringing forward” on the debt) until it is Paid — paying part leaves the remainder bringing forward, paying in full settles it and stops the bring-forward. Editing a debt does not reset its creation month. Each available debt has a **Paid** button: click it and enter the amount
   you actually paid. Paying the **full amount** settles the debt — it is deleted and
   the amount is deducted from Balance Left in the paid month (recorded as a
   settlement expense whose description is just the lender/bank). Paying **part**
