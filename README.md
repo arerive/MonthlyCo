@@ -8,6 +8,12 @@ forward, but **expenses do not bring forward** (they only affect their own
 month), while **unpaid debt does bring forward** — from the month after it was
 created it stays deducted until it is Paid.
 
+The **website** opens with a password lock screen (the same password on every
+browser/device; it is stored only as a SHA-256 hash in the code, and the unlocked
+state lasts for the browser tab session). The Android app does not ask for a
+password. Note this is a lock screen for a static site — private GitHub sync is
+still the way to keep the underlying data safe.
+
 Open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server 5173`),
 no build step needed. Vanilla HTML/CSS/JS; data auto-saves in your
 browser's `localStorage`, and the **Save button at the top** can also sync it to

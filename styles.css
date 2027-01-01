@@ -183,6 +183,17 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
 .small-btn.del:hover{color:#fca5a5;border-color:#7f1d1d}
 .empty-state{border:1.5px dashed var(--line2);border-radius:12px;padding:26px 16px;text-align:center;color:var(--muted);font-size:14px;margin:0}
 .footer-note{color:#777;font-size:12.5px;text-align:center;padding:4px 8px 26px}
+.lock-screen{position:fixed;inset:0;background:#0a0a0a;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.lock-screen[hidden]{display:none!important}
+.lock-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 24px;width:min(360px,100%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.lock-card h2{margin:0;font-size:22px}
+.lock-sub{margin:0;color:var(--muted);font-size:14px}
+.lock-card form{width:100%;display:flex;flex-direction:column;gap:10px;margin-top:6px}
+#lockPassword{width:100%;padding:11px 12px;background:#0d0d0d;border:1px solid var(--line2);border-radius:10px;color:var(--text);font-size:16px;text-align:center}
+#lockPassword:focus{outline:none;border-color:var(--gold)}
+.lock-btn{width:100%}
+.lock-error{margin:0;color:#f87171;font-size:13px;font-weight:700}
+.lock-error[hidden]{display:none}
 #saveStatus{color:var(--green);font-weight:700}
 
 
