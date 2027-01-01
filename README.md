@@ -99,3 +99,13 @@ GitHub (see below) so the same data appears on every device.
   another device/browser to access the same data there), and **Reset** (back to
   the original spreadsheet data) in the header. Data auto-saves in the browser
   even without GitHub connected.
+
+## Android app (APK)
+
+MontlyCo also installs on Android as a regular app: the same web files wrapped
+with Capacitor, built by GitHub Actions (`.github/workflows/build-android-apk.yml`)
+whenever the web app changes on `main`. Download the APK from the latest
+**Build Android APK** run's **Artifacts** (`MontlyCo-APK`), unzip, and install
+it on the phone — see [APK_BUILD.md](APK_BUILD.md) for full instructions,
+including bringing your existing GitHub-Synced data into the app and building
+it yourself with Android Studio.

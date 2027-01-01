@@ -1,0 +1,13 @@
+{
+  "name": "montlyco",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "stage:www": "node scripts/prepare-www.mjs"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4"
+  }
+}
