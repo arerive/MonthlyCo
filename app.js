@@ -1351,4 +1351,72 @@ function init(keepMonth = true) {
   updateSyncStatus();
 }
 
+
+/* ---------- navigation: side menu + page views ----------
+   Dashboard (KPIs + allocation + Monthly Salary) is the default home view.
+   Monthly Commitments, My Expenses, My Claim and My Debt are separate pages.
+   The side menu collapses when a page is chosen, when the backdrop outside
+   the menu is tapped, via its close button, or on Escape. The current page
+   is kept in the URL hash (#/dashboard, #/commitments, ...) so refresh and
+   the browser back button stay on that page. */
+const ROUTES = ["dashboard", "commitments", "expenses", "claims", "debts"];
+const ROUTE_TITLES = {
+  dashboard: "Monthly Commitments — Dashboard",
+  commitments: "Monthly Commitments — Monthly Commitments",
+  expenses: "Monthly Commitments — My Expenses",
+  claims: "Monthly Commitments — My Claim",
+  debts: "Monthly Commitments — My Debt",
+};
+const sideMenu = $("sideMenu"), sideBackdrop = $("sideBackdrop"), navToggleBtn = $("navToggleBtn");
+function routeFromHash() {
+  const r = String(location.hash || "").replace(/^#\/?/, "").split("?")[0];
+  return ROUTES.includes(r) ? r : "dashboard";
+}
+function showView(route, opts = {}) {
+  const target = ROUTES.includes(route) ? route : "dashboard";
+  document.querySelectorAll("[data-view-section]").forEach((el) => {
+    el.classList.toggle("is-active", el.dataset.viewSection === target);
+  });
+  document.querySelectorAll(".side-link").forEach((link) => {
+    const active = link.dataset.route === target;
+    link.classList.toggle("is-active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  document.title = ROUTE_TITLES[target] || ROUTE_TITLES.dashboard;
+  if (opts.scroll !== false) { try { window.scrollTo(0, 0); } catch (e) { /* headless/file contexts */ } }
+  return target;
+}
+function setMenuOpen(open) {
+  sideMenu.classList.toggle("is-open", open);
+  sideBackdrop.classList.toggle("is-open", open);
+  navToggleBtn.setAttribute("aria-expanded", String(open));
+  sideMenu.setAttribute("aria-hidden", String(!open));
+  if (open) sideMenu.removeAttribute("inert");
+  else sideMenu.setAttribute("inert", "");
+  document.body.classList.toggle("nav-locked", open);
+}
+function closeMenu() { setMenuOpen(false); }
+navToggleBtn.addEventListener("click", () => setMenuOpen(!sideMenu.classList.contains("is-open")));
+$("navCloseBtn").addEventListener("click", closeMenu);
+sideBackdrop.addEventListener("click", closeMenu); // tap outside the sub menu -> collapse
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+document.querySelectorAll(".side-link").forEach((link) => {
+  link.addEventListener("click", () => {
+    const route = link.dataset.route;
+    closeMenu(); // choosing a page collapses the menu
+    if (location.hash === "#/" + route) showView(route);
+    else location.hash = "#/" + route; // hashchange handler shows the view
+  });
+});
+window.addEventListener("hashchange", () => showView(routeFromHash()));
+function initNavigation() {
+  const route = showView(routeFromHash(), { scroll: false });
+  if (location.hash !== "#/" + route) {
+    try { history.replaceState(null, "", "#/" + route); } catch (e) { /* file:// contexts */ }
+  }
+  setMenuOpen(false);
+}
+
 init();
+initNavigation();

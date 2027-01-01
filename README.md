@@ -87,6 +87,14 @@ GitHub (see below) so the same data appears on every device.
   Expenses and claims do not bring forward to the next month; unpaid debt does
   (see above) — transfer an unpaid claim with its **To Debt** button to make it
   carry forward as debt.
+- **Pages + side menu** — **Dashboard** (the default home page) shows the summary
+  KPIs, allocation bar and Monthly Salary. Monthly Commitments, My Expenses,
+  My Claim and My Debt each live on their own page, opened from the slide-in
+  side menu (the **Menu** button at the top-left; pages are grouped under
+  “Manage”). The menu collapses automatically when you choose a page, tap the
+  dark area outside it, press its × button, or press Escape. The current page
+  is kept in the URL hash (`#/dashboard`, `#/commitments`, …), so refresh and
+  the browser back button stay on that page.
 - **Save + GitHub Sync across devices** — press **GitHub Sync** in the header,
   paste a GitHub **classic personal access token with only the `gist` scope**
   (the dialog links to GitHub's token page), and press **Connect**. Your data is

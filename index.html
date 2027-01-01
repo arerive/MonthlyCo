@@ -5,16 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Monthly Commitments — Dashboard</title>
 <meta name="description" content="Track monthly commitments, salary from Maybank, Grab & other sources, and daily expenses to know your real balance.">
-<link rel="stylesheet" href="styles.css?v=33">
+<link rel="stylesheet" href="styles.css?v=34">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111'/%3E%3Ctext x='16' y='22' font-size='15' font-weight='800' fill='%23f5c518' text-anchor='middle' font-family='sans-serif'%3ERM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <div>
-      <p class="eyebrow">Personal finance</p>
-      <h1>Monthly Commitments</h1>
+    <div class="topbar-brand">
+      <button class="btn btn-ghost nav-toggle" id="navToggleBtn" type="button" aria-controls="sideMenu" aria-expanded="false" aria-label="Open menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
+      <div>
+        <p class="eyebrow">Personal finance</p>
+        <h1>Monthly Commitments</h1>
+      </div>
     </div>
     <div class="topbar-actions">
       <label class="month-label" for="monthPicker">Month
@@ -33,10 +36,41 @@
   </div>
 </header>
 
+<div class="side-backdrop" id="sideBackdrop"></div>
+<aside class="side-menu" id="sideMenu" aria-label="Main menu" aria-hidden="true" inert>
+  <div class="drawer-head">
+    <span class="drawer-brand"><span class="drawer-logo" aria-hidden="true">M</span><span>MonthlyCo</span></span>
+    <button class="btn btn-ghost drawer-close" id="navCloseBtn" type="button" aria-label="Close menu">&times;</button>
+  </div>
+  <p class="drawer-group">Overview</p>
+  <button class="side-link is-active" type="button" data-route="dashboard" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+    <span>Dashboard</span>
+  </button>
+  <p class="drawer-group">Manage</p>
+  <button class="side-link" type="button" data-route="commitments">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3"/></svg>
+    <span>Monthly Commitments</span>
+  </button>
+  <button class="side-link" type="button" data-route="expenses">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1"/><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M16.5 13.5h.01"/></svg>
+    <span>My Expenses</span>
+  </button>
+  <button class="side-link" type="button" data-route="claims">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5L8 21l-2-1.5z"/><path d="M9 8h6M9 12h6"/></svg>
+    <span>My Claim</span>
+  </button>
+  <button class="side-link" type="button" data-route="debts">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5h.01M18 14.5h.01"/></svg>
+    <span>My Debt</span>
+  </button>
+  <p class="drawer-note">Pick a page and this menu closes automatically — or tap the dark area outside it.</p>
+</aside>
+
 <main class="wrap">
 
   <!-- ===== KPI / BALANCE ===== -->
-  <section class="kpis" aria-label="Monthly summary">
+  <section class="kpis is-active" data-view-section="dashboard" aria-label="Monthly summary">
     <article class="kpi">
       <span class="kpi-label">💰 Total Salary / month</span>
       <strong class="kpi-value" id="kpiSalary">RM 0.00</strong>
@@ -56,7 +90,7 @@
     </article>
   </section>
 
-  <section class="allocation" aria-label="Salary allocation">
+  <section class="allocation is-active" data-view-section="dashboard" aria-label="Salary allocation">
     <div class="alloc-head">
       <span>Where your salary goes</span>
     </div>
@@ -73,7 +107,7 @@
   </section>
 
   <!-- ===== SALARY ===== -->
-  <section class="panel" aria-labelledby="salaryTitle">
+  <section class="panel is-active" data-view-section="dashboard" aria-labelledby="salaryTitle">
     <div class="panel-head">
       <h2 id="salaryTitle">Monthly Salary</h2>
       <div class="salary-total">
@@ -130,7 +164,7 @@
   </section>
 
   <!-- ===== COMMITMENTS ===== -->
-  <section class="panel commitments-panel" aria-labelledby="commitTitle">
+  <section class="panel commitments-panel" data-view-section="commitments" aria-labelledby="commitTitle">
     <div class="panel-head">
       <h2 id="commitTitle">Monthly Commitments</h2>
       <button class="btn btn-gold" id="addCommitmentBtn" type="button">+ Add Commitment</button>
@@ -165,7 +199,7 @@
     </div>
   </section>
   <!-- ===== EXPENSES ===== -->
-  <section class="panel" aria-labelledby="expenseTitle">
+  <section class="panel" data-view-section="expenses" aria-labelledby="expenseTitle">
     <div class="panel-head">
       <h2 id="expenseTitle">My Expenses</h2>
       <div class="salary-total">
@@ -240,7 +274,7 @@
   </section>
 
   <!-- ===== MY CLAIM ===== -->
-  <section class="panel" aria-labelledby="claimTitle">
+  <section class="panel" data-view-section="claims" aria-labelledby="claimTitle">
     <div class="panel-head">
       <h2 id="claimTitle">My Claim</h2>
       <div class="salary-total">
@@ -298,7 +332,7 @@
   </section>
 
   <!-- ===== DEBT ===== -->
-  <section class="panel" aria-labelledby="debtTitle">
+  <section class="panel" data-view-section="debts" aria-labelledby="debtTitle">
     <div class="panel-head">
       <h2 id="debtTitle">My Debt</h2>
       <div class="salary-total">
@@ -377,6 +411,6 @@
     </div>
   </dialog>
 
-<script src="app.js?v=33"></script>
+<script src="app.js?v=34"></script>
 </body>
 </html>
