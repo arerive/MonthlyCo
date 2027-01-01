@@ -33,7 +33,11 @@ GitHub (see below) so the same data appears on every device.
   and the month picker starts at January 2027.
 - **Monthly Commitments** — pre-loaded with all 18 rows from the original sheet
   (Sayang, Coway, Hibah, Rumah, Motor, Pengasuh, Parking, TouchNGo, Hanna Insurance,
-  Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan).
+  Xmax, Cuckoo, Unifi, Aeon PL, SPayLater, Tnb, Air, Celcom, SLoan). On phones
+  (700px and under) each row stacks into its own card — name and amount on top,
+  remark and duration below, Paid/Sayang/actions along the bottom — with page
+  margins reduced to 10px, so the list fills the screen instead of
+  sideways-scrolling an 840px-wide table.
   Rows are read-only until you click the pencil icon (then Save/Cancel); the
   filled trash icon deletes a row. All table text is
   centered. Auto-sum shows Total, Fixed and Unfixed subtotals. **Paid** is ticked

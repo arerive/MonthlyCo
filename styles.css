@@ -207,3 +207,52 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
   .field-row{grid-template-columns:1fr}
   .panel{padding:15px}
 }
+
+/* Phones/small tablets: the commitments list becomes stacked cards instead of
+   a sideways-scrolling 840px table, and margins shrink so it fills the screen
+   (page margin 16px -> 10px, panel side padding 20px -> 12px). Each card:
+   name + amount on top, remark + duration below, and a Paid / Sayang /
+   Actions control row at the bottom. Above 700px nothing changes. */
+@media (max-width:700px){
+  .wrap{padding-inline:10px}
+  .panel{padding:16px 12px}
+  .commitments-panel .panel-head{margin-bottom:10px}
+  .commitments-scroll{overflow:visible;border:none;border-radius:0}
+  #commitTable{display:block;min-width:0;width:auto;font-size:14px}
+  #commitTable thead{display:none}
+  #commitTable tbody,#commitTable tfoot{display:block}
+  #commitTable tbody tr{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+    grid-template-areas:
+      "name name amount"
+      "remark duration duration"
+      "paid sayang actions";
+    column-gap:10px;
+    row-gap:6px;
+    padding:12px;
+    margin-bottom:10px;
+    border:1px solid var(--line2);
+    border-radius:12px;
+    background:#000;
+  }
+  #commitTable tbody tr:nth-child(even){background:#0d0d0d}
+  #commitTable tbody tr.is-editing{background:#1d1802}
+  #commitTable tbody td{background:transparent;border-bottom:none;padding:2px 0;min-width:0}
+  #commitTable tbody td[colspan]{grid-column:1 / -1;padding:12px 4px}
+  #commitTable .cell-no{display:none}
+  #commitTable .cell-name{grid-area:name;text-align:left;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+  #commitTable .cell-amount{grid-area:amount;width:auto;text-align:right;white-space:nowrap;font-weight:800;color:var(--gold)}
+  #commitTable .cell-amount input{min-width:108px;text-align:right}
+  #commitTable .cell-remark{grid-area:remark;text-align:left}
+  #commitTable .cell-duration{grid-area:duration;text-align:left;color:var(--muted);font-size:13px}
+  #commitTable .cell-duration .duration-date{margin-top:4px}
+  #commitTable .cell-paid{grid-area:paid;display:flex;align-items:center;gap:8px;text-align:left}
+  #commitTable .cell-paid::after{content:"Paid";font-size:13px;font-weight:700;color:var(--muted)}
+  #commitTable .cell-sayang{grid-area:sayang;text-align:center}
+  #commitTable tbody td:last-child{grid-area:actions;text-align:right}
+  #commitTable .row-actions{justify-content:flex-end}
+  #commitTable input.paid-check,#commitTable input.sayang-check{width:24px;height:24px}
+  #commitTable tfoot tr{display:block;margin-top:12px}
+  #commitTable tfoot td{display:block;border-radius:10px}
+}
