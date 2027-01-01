@@ -256,3 +256,35 @@ input[type="checkbox"].sayang-check{width:19px;height:19px;accent-color:#e11d48;
   #commitTable tfoot tr{display:block;margin-top:12px}
   #commitTable tfoot td{display:block;border-radius:10px}
 }
+
+/* Side menu (slide-in drawer) + page views.
+   Dashboard is the default home view; Commitments/Expenses/Claim/Debt are
+   their own pages. Inactive views are hidden (display only — each view keeps
+   its own natural display, e.g. .kpis stays a grid). The drawer collapses
+   when a page is chosen, when the backdrop outside it is tapped, on the
+   close button, or on Escape (see navigation code in app.js). */
+[data-view-section]:not(.is-active){display:none}
+.topbar-brand{display:flex;align-items:center;gap:12px}
+.nav-toggle{display:inline-flex;align-items:center;gap:8px;flex:none}
+.side-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:40}
+.side-backdrop.is-open{opacity:1;pointer-events:auto}
+.side-menu{position:fixed;top:0;bottom:0;left:0;width:min(300px,85vw);background:#101010;border-right:1px solid var(--line2);z-index:50;transform:translateX(-102%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;overflow-y:auto;padding:18px 14px;box-shadow:12px 0 32px rgba(0,0,0,.45)}
+.side-menu.is-open{transform:none;visibility:visible;transition:transform .25s ease;box-shadow:12px 0 32px rgba(0,0,0,.45)}
+body.nav-locked{overflow:hidden}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.drawer-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
+.drawer-logo{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1.5px solid var(--gold);border-radius:50%;color:var(--gold);font-weight:800;flex:none}
+.drawer-close{font-size:22px;line-height:1;padding:4px 10px}
+.drawer-group{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:16px 8px 8px}
+.side-link{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-left:3px solid transparent;color:var(--text);font:inherit;font-weight:600;font-size:15px;padding:11px 12px;border-radius:10px;cursor:pointer}
+.side-link svg{width:20px;height:20px;flex:none;color:var(--muted)}
+.side-link:hover{background:#1b1b1b}
+.side-link.is-active{background:#1d1802;border-color:#3f3410;border-left-color:var(--gold);color:var(--gold)}
+.side-link.is-active svg{color:var(--gold)}
+.drawer-note{color:var(--muted);font-size:12.5px;line-height:1.5;margin:18px 8px 0}
+@media (max-width:480px){
+  .nav-toggle span{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .side-menu,.side-backdrop{transition:none}
+}
