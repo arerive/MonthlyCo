@@ -796,9 +796,6 @@ function renderSummary() {
   $("kpiBalance").textContent = fmt(t.balance);
   $("kpiBalanceNote").textContent = t.carryForward !== 0 ? `Includes ${fmt(t.carryForward)} brought forward` : "";
   $("kpiSavings").textContent = fmt(t.savingsTotal);
-  $("kpiSavingsNote").textContent = t.savingsTotal > 0
-    ? (t.salaryTotal > 0 ? `${Math.round(t.savingsTotal / t.salaryTotal * 100)}% of salary` : "Saved this month")
-    : "";
   $("balanceCard").title = t.carryForward !== 0
     ? `Brought forward breakdown — previous months (salary − paid commitments): ${fmt(t.carrySalaryPaid)}; debts brought forward: ${fmt(-t.debtBroughtForwardAmt)}`
     : "";
