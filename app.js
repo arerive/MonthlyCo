@@ -1354,18 +1354,20 @@ function init(keepMonth = true) {
 
 /* ---------- navigation: side menu + page views ----------
    Dashboard (KPIs + allocation + Monthly Salary) is the default home view.
-   Monthly Commitments, My Expenses, My Claim and My Debt are separate pages.
+   Monthly Commitments, My Expenses, My Claim, My Debt and Settings
+   (Export/Import/Reset data) are separate pages.
    The side menu collapses when a page is chosen, when the backdrop outside
    the menu is tapped, via its close button, or on Escape. The current page
    is kept in the URL hash (#/dashboard, #/commitments, ...) so refresh and
    the browser back button stay on that page. */
-const ROUTES = ["dashboard", "commitments", "expenses", "claims", "debts"];
+const ROUTES = ["dashboard", "commitments", "expenses", "claims", "debts", "settings"];
 const ROUTE_TITLES = {
   dashboard: "Monthly Commitments — Dashboard",
   commitments: "Monthly Commitments — Monthly Commitments",
   expenses: "Monthly Commitments — My Expenses",
   claims: "Monthly Commitments — My Claim",
   debts: "Monthly Commitments — My Debt",
+  settings: "Monthly Commitments — Settings",
 };
 const sideMenu = $("sideMenu"), sideBackdrop = $("sideBackdrop"), navToggleBtn = $("navToggleBtn");
 function routeFromHash() {
